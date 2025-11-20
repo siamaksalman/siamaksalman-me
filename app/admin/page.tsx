@@ -1,0 +1,121 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import type { Post } from "@/lib/types"
+import { PostEditor } from "@/components/post-editor"
+import { PostList } from "@/components/post-list"
+import { Button } from "@/components/ui/button"
+import { Plus, LogOut } from "lucide-react"
+import { useUser, useStackApp } from "@stackframe/stack"
+
+export default function AdminPage() {
+  const user = useUser({ or: "redirect" })
+  const app = useStackApp()
+
+  const [posts, setPosts] = useState<Post[]>([])
+  const [editing, setEditing] = useState<Post | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchPosts()
+  }, [])
+
+  const fetchPosts = async () => {
+    try {
+      const res = await fetch("/api/posts")
+      const data = await res.json()
+      setPosts(data)
+    } catch (error) {
+      console.error("[v0] Failed to fetch posts:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleCreate = async (data: any) => {
+    const res = await fetch("/api/posts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (res.ok) {
+      setCreating(false)
+      fetchPosts()
+    }
+  }
+
+  const handleUpdate = async (data: any) => {
+    if (!editing) return
+    const res = await fetch(`/api/posts/${editing.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (res.ok) {
+      setEditing(null)
+      fetchPosts()
+    }
+  }
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this post?")) return
+    const res = await fetch(`/api/posts/${id}`, { method: "DELETE" })
+    if (res.ok) {
+      fetchPosts()
+    }
+  }
+
+  const handleSignOut = async () => {
+    await app.signOut()
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    )
+  }
+
+  if (creating || editing) {
+    return (
+      <div className="min-h-screen p-8">
+        <div className="max-w-4xl mx-auto">
+          <PostEditor
+            initialData={editing || undefined}
+            onSave={editing ? handleUpdate : handleCreate}
+            onCancel={() => {
+              setCreating(false)
+              setEditing(null)
+            }}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen p-8">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+            <p className="text-sm text-muted-foreground mt-1">Logged in as {user.displayName || user.primaryEmail}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={() => setCreating(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              New Post
+            </Button>
+            <Button variant="outline" onClick={handleSignOut}>
+              <LogOut className="h-4 w-4 mr-2" />
+              Sign Out
+            </Button>
+          </div>
+        </div>
+        <PostList posts={posts} onEdit={setEditing} onDelete={handleDelete} />
+      </div>
+    </div>
+  )
+}
