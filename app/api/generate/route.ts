@@ -32,7 +32,7 @@ export async function POST(request: Request) {
 
     console.log("[v0] Calling Google Gemini API with gemini-pro model...")
 
-    const model = genAI.getGenerativeModel({ model: "gemini-pro" })
+    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" })
     const result = await model.generateContent(`${systemPrompt}\n\n${prompt}`)
     const text = result.response.text()
 
