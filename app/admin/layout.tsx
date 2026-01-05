@@ -1,5 +1,5 @@
 import type React from "react"
-import { stackServerApp } from "@/lib/stack"
+import { getSession } from "@/lib/auth"
 import { redirect } from "next/navigation"
 
 export default async function AdminLayout({
@@ -7,10 +7,10 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode
 }) {
-  const user = await stackServerApp.getUser()
+  const session = await getSession()
 
-  if (!user) {
-    redirect("/handler/sign-in?after=/admin")
+  if (!session) {
+    redirect("/login")
   }
 
   return <>{children}</>

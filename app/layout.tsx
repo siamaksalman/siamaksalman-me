@@ -6,6 +6,7 @@ import "./globals.css"
 
 import { StackProvider, StackTheme } from "@stackframe/stack"
 import { stackServerApp } from "@/lib/stack"
+
 import { Geist_Mono as V0_Font_Geist_Mono } from 'next/font/google'
 
 // Initialize fonts

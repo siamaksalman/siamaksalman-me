@@ -5,12 +5,12 @@ import type { Post } from "@/lib/types"
 import { PostEditor } from "@/components/post-editor"
 import { PostList } from "@/components/post-list"
 import { Button } from "@/components/ui/button"
-import { Plus, LogOut } from "lucide-react"
-import { useUser, useStackApp } from "@stackframe/stack"
+import { Plus, LogOut, Settings } from "lucide-react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
 
 export default function AdminPage() {
-  const user = useUser({ or: "redirect" })
-  const app = useStackApp()
+  const router = useRouter()
 
   const [posts, setPosts] = useState<Post[]>([])
   const [editing, setEditing] = useState<Post | null>(null)
@@ -67,7 +67,9 @@ export default function AdminPage() {
   }
 
   const handleSignOut = async () => {
-    await app.signOut()
+    await fetch("/api/auth/logout", { method: "POST" })
+    router.push("/login")
+    router.refresh()
   }
 
   if (loading) {
@@ -101,12 +103,18 @@ export default function AdminPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-            <p className="text-sm text-muted-foreground mt-1">Logged in as {user.displayName || user.primaryEmail}</p>
+            <p className="text-sm text-muted-foreground mt-1">Manage your blog posts</p>
           </div>
           <div className="flex gap-2">
             <Button onClick={() => setCreating(true)}>
               <Plus className="h-4 w-4 mr-2" />
               New Post
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/admin/settings">
+                <Settings className="h-4 w-4 mr-2" />
+                Settings
+              </Link>
             </Button>
             <Button variant="outline" onClick={handleSignOut}>
               <LogOut className="h-4 w-4 mr-2" />
