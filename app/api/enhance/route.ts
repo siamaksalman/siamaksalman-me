@@ -1,5 +1,7 @@
-import { generateText } from "ai"
+import { GoogleGenerativeAI } from "@google/generative-ai"
 import { NextResponse } from "next/server"
+
+const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || "")
 
 export async function POST(request: Request) {
   try {
@@ -9,6 +11,10 @@ export async function POST(request: Request) {
 
     if (!content) {
       return NextResponse.json({ error: "Content is required" }, { status: 400 })
+    }
+
+    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+      return NextResponse.json({ error: "Google Gemini API key is not configured" }, { status: 500 })
     }
 
     let systemPrompt = ""
@@ -28,13 +34,11 @@ export async function POST(request: Request) {
       userPrompt = `Simplify this blog post:\n\n${content}`
     }
 
-    console.log("[v0] Calling AI Gateway with openai/gpt-4o-mini...")
+    console.log("[v0] Calling Google Gemini API with gemini-pro model...")
 
-    const { text } = await generateText({
-      model: "openai/gpt-4o-mini",
-      system: systemPrompt,
-      prompt: userPrompt,
-    })
+    const model = genAI.getGenerativeModel({ model: "gemini-pro" })
+    const result = await model.generateContent(`${systemPrompt}\n\n${userPrompt}`)
+    const text = result.response.text()
 
     console.log("[v0] Enhancement successful, text length:", text?.length)
 
