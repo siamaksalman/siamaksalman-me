@@ -14,6 +14,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
+  const [setupLoading, setSetupLoading] = useState(false)
   const router = useRouter()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -41,6 +42,31 @@ export default function LoginPage() {
       setError("An error occurred. Please try again.")
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleSetup = async () => {
+    setError("")
+    setSetupLoading(true)
+
+    try {
+      const res = await fetch("/api/setup", {
+        method: "POST",
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        setError(data.error || "Setup failed")
+        return
+      }
+
+      setError("")
+      alert("Default admin user created! You can now login with admin/admin123")
+    } catch {
+      setError("Setup failed. Please try again.")
+    } finally {
+      setSetupLoading(false)
     }
   }
 
@@ -87,10 +113,20 @@ export default function LoginPage() {
             {loading ? "Logging in..." : "Login"}
           </Button>
 
-          <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded text-sm">
-            <p className="font-medium text-blue-900 mb-1">Default Credentials:</p>
+          <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded text-sm space-y-2">
+            <p className="font-medium text-blue-900">Default Credentials:</p>
             <p className="text-blue-700">Username: admin</p>
             <p className="text-blue-700">Password: admin123</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full mt-2 bg-transparent"
+              onClick={handleSetup}
+              disabled={setupLoading}
+            >
+              {setupLoading ? "Setting up..." : "First time? Click to setup admin user"}
+            </Button>
           </div>
         </form>
       </Card>

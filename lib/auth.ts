@@ -20,19 +20,31 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 }
 
 export async function authenticateUser(username: string, password: string): Promise<AdminUser | null> {
+  console.log("[v0] Attempting authentication for username:", username)
+
   const users = await sql`
     SELECT id, username, password_hash 
     FROM admin_users 
     WHERE username = ${username}
   `
 
-  if (users.length === 0) return null
+  console.log("[v0] Found users:", users.length)
+
+  if (users.length === 0) {
+    console.log("[v0] No user found with username:", username)
+    return null
+  }
 
   const user = users[0]
+  console.log("[v0] User found, verifying password...")
+
   const isValid = await verifyPassword(password, user.password_hash)
+
+  console.log("[v0] Password verification result:", isValid)
 
   if (!isValid) return null
 
+  console.log("[v0] Authentication successful for user:", user.username)
   return { id: user.id, username: user.username }
 }
 
