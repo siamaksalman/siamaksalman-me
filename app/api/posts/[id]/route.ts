@@ -25,43 +25,29 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const body = await request.json()
     const { title, content, excerpt, published } = body
 
-    const updates: string[] = []
-    const values: any[] = []
+    console.log("[v0] Updating post:", { id, title, published })
 
-    if (title !== undefined) {
-      updates.push(`title = $${updates.length + 1}`)
-      values.push(title)
-    }
-    if (content !== undefined) {
-      updates.push(`content = $${updates.length + 1}`)
-      values.push(content)
-    }
-    if (excerpt !== undefined) {
-      updates.push(`excerpt = $${updates.length + 1}`)
-      values.push(excerpt)
-    }
-    if (published !== undefined) {
-      updates.push(`published = $${updates.length + 1}`)
-      values.push(published)
-    }
-
-    if (updates.length === 0) {
-      return NextResponse.json({ error: "No fields to update" }, { status: 400 })
-    }
-
-    updates.push(`updated_at = NOW()`)
-    values.push(id)
-
-    const [post] = await sql(`UPDATE posts SET ${updates.join(", ")} WHERE id = $${values.length} RETURNING *`, values)
+    const [post] = await sql`
+      UPDATE posts 
+      SET 
+        title = ${title},
+        content = ${content},
+        excerpt = ${excerpt || ""},
+        published = ${published},
+        updated_at = NOW()
+      WHERE id = ${id}
+      RETURNING *
+    `
 
     if (!post) {
       return NextResponse.json({ error: "Post not found" }, { status: 404 })
     }
 
+    console.log("[v0] Post updated successfully")
     return NextResponse.json(post)
   } catch (error) {
     console.error("[v0] Error updating post:", error)
-    return NextResponse.json({ error: "Failed to update post" }, { status: 500 })
+    return NextResponse.json({ error: "Failed to update post", details: String(error) }, { status: 500 })
   }
 }
 

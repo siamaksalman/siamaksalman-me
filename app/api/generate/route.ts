@@ -5,6 +5,8 @@ export async function POST(request: Request) {
   try {
     const { prompt, type = "content" } = await request.json()
 
+    console.log("[v0] Generate request received:", { type, promptLength: prompt?.length })
+
     if (!prompt) {
       return NextResponse.json({ error: "Prompt is required" }, { status: 400 })
     }
@@ -22,15 +24,20 @@ export async function POST(request: Request) {
         "You are a professional blog writer. Write engaging, informative blog content in markdown format. Use proper headings, paragraphs, and formatting."
     }
 
+    console.log("[v0] Calling AI model...")
+
     const { text } = await generateText({
       model: "openai/gpt-4o-mini",
       system: systemPrompt,
       prompt,
     })
 
+    console.log("[v0] AI generation successful, text length:", text?.length)
+
     return NextResponse.json({ text })
   } catch (error) {
     console.error("[v0] Error generating content:", error)
-    return NextResponse.json({ error: "Failed to generate content" }, { status: 500 })
+    const errorMessage = error instanceof Error ? error.message : "Failed to generate content"
+    return NextResponse.json({ error: errorMessage, details: String(error) }, { status: 500 })
   }
 }
