@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai"
+import { generateText } from "ai"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
@@ -11,36 +11,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Content is required" }, { status: 400 })
     }
 
-    const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY
-    if (!apiKey) {
-      console.error("[v0] Missing GOOGLE_GENERATIVE_AI_API_KEY")
-      return NextResponse.json({ error: "Gemini API key not configured" }, { status: 500 })
-    }
-
-    const genAI = new GoogleGenerativeAI(apiKey)
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" })
-
-    let prompt = ""
+    let systemPrompt = ""
+    let userPrompt = ""
 
     if (type === "improve") {
-      prompt = `Improve the following blog post content. Make it more engaging, fix grammar and spelling, improve readability, and enhance SEO. Keep the markdown formatting:\n\n${content}`
+      systemPrompt =
+        "You are a professional content editor. Improve the blog post content by fixing grammar and spelling, enhancing readability, improving SEO, and making it more engaging. Preserve the markdown formatting."
+      userPrompt = `Improve this blog post:\n\n${content}`
     } else if (type === "expand") {
-      prompt = `Expand the following blog post content with more details, examples, and insights. Maintain the same tone and markdown formatting:\n\n${content}`
+      systemPrompt =
+        "You are a content writer. Expand the blog post with more details, examples, and insights while maintaining the same tone. Preserve the markdown formatting."
+      userPrompt = `Expand this blog post with more content:\n\n${content}`
     } else if (type === "simplify") {
-      prompt = `Simplify the following blog post content to make it easier to understand while keeping all key points. Maintain markdown formatting:\n\n${content}`
+      systemPrompt =
+        "You are a content simplifier. Make the blog post easier to understand while keeping all key points. Use simpler words and shorter sentences. Preserve the markdown formatting."
+      userPrompt = `Simplify this blog post:\n\n${content}`
     }
 
-    console.log("[v0] Calling Gemini API...")
+    console.log("[v0] Calling AI Gateway with openai/gpt-4o-mini...")
 
-    const result = await model.generateContent(prompt)
-    const enhancedText = result.response.text()
+    const { text } = await generateText({
+      model: "openai/gpt-4o-mini",
+      system: systemPrompt,
+      prompt: userPrompt,
+    })
 
-    console.log("[v0] Enhancement successful, text length:", enhancedText?.length)
+    console.log("[v0] Enhancement successful, text length:", text?.length)
 
-    return NextResponse.json({ text: enhancedText })
+    return NextResponse.json({ text })
   } catch (error) {
     console.error("[v0] Error enhancing content:", error)
     const errorMessage = error instanceof Error ? error.message : "Failed to enhance content"
+    console.error("[v0] Full error details:", JSON.stringify(error, null, 2))
     return NextResponse.json({ error: errorMessage, details: String(error) }, { status: 500 })
   }
 }

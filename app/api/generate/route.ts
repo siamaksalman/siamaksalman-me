@@ -24,7 +24,7 @@ export async function POST(request: Request) {
         "You are a professional blog writer. Write engaging, informative blog content in markdown format. Use proper headings, paragraphs, and formatting."
     }
 
-    console.log("[v0] Calling AI model...")
+    console.log("[v0] Calling AI model with openai/gpt-4o-mini...")
 
     const { text } = await generateText({
       model: "openai/gpt-4o-mini",
@@ -38,6 +38,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("[v0] Error generating content:", error)
     const errorMessage = error instanceof Error ? error.message : "Failed to generate content"
+    console.error("[v0] Full error details:", JSON.stringify(error, null, 2))
     return NextResponse.json({ error: errorMessage, details: String(error) }, { status: 500 })
   }
 }
