@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import { LanguageSelector } from "@/components/language-selector"
 
 export const metadata: Metadata = {
@@ -59,7 +60,9 @@ export default async function HomePage() {
               <h1 className="text-3xl font-bold">My Blog by Siamak Salman</h1>
               <p className="text-muted-foreground mt-2">Insights on technology and innovation</p>
             </div>
-            <LanguageSelector />
+            <Suspense fallback={<div className="h-9 w-32 bg-muted animate-pulse rounded-md" />}>
+              <LanguageSelector />
+            </Suspense>
           </div>
         </div>
       </header>
