@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useSearchParams } from "next/navigation"
 import ReactMarkdown from "react-markdown"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -19,23 +20,11 @@ interface TranslatedPostContentProps {
 }
 
 export function TranslatedPostContent({ post }: TranslatedPostContentProps) {
-  const [currentLang, setCurrentLang] = useState("en")
+  const searchParams = useSearchParams()
+  const currentLang = searchParams.get("lang") || "en"
+
   const [translation, setTranslation] = useState<any>(null)
   const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    const saved = localStorage.getItem("preferredLanguage")
-    if (saved) {
-      setCurrentLang(saved)
-    }
-
-    const handleLanguageChange = (e: CustomEvent) => {
-      setCurrentLang(e.detail)
-    }
-
-    window.addEventListener("languageChange", handleLanguageChange as EventListener)
-    return () => window.removeEventListener("languageChange", handleLanguageChange as EventListener)
-  }, [])
 
   useEffect(() => {
     if (currentLang === "en") {

@@ -13,10 +13,12 @@ export async function generateStaticParams() {
 
 interface PageProps {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ lang?: string }>
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { slug } = await params
+  const { lang } = await searchParams
 
   const [post] = await sql`
     SELECT * FROM posts 
@@ -31,29 +33,63 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
   const postUrl = `${baseUrl}/posts/${slug}`
+  const langParam = lang && lang !== "en" ? `?lang=${lang}` : ""
+  const fullUrl = `${postUrl}${langParam}`
+
+  let title = post.title
+  let description = post.excerpt
+
+  if (lang && lang !== "en") {
+    try {
+      const [translation] = await sql`
+        SELECT title, excerpt, seo_title, seo_description 
+        FROM post_translations 
+        WHERE post_id = ${post.id} AND language_code = ${lang}
+      `
+      if (translation) {
+        title = translation.seo_title || translation.title || post.title
+        description = translation.seo_description || translation.excerpt || post.excerpt
+      }
+    } catch (error) {
+      console.error("[v0] Error fetching translation metadata:", error)
+    }
+  }
 
   return {
-    title: post.title,
-    description: post.excerpt,
-    keywords: post.title.split(" "),
+    title,
+    description,
+    keywords: title.split(" "),
     authors: [{ name: "Siamak Salman" }],
     openGraph: {
       type: "article",
-      title: post.title,
-      description: post.excerpt,
-      url: postUrl,
+      title,
+      description,
+      url: fullUrl,
       publishedTime: post.created_at,
       modifiedTime: post.updated_at || post.created_at,
       authors: ["Siamak Salman"],
+      locale: lang || "en",
     },
     twitter: {
       card: "summary_large_image",
-      title: post.title,
-      description: post.excerpt,
+      title,
+      description,
       creator: "@siamaksalman",
     },
     alternates: {
       canonical: postUrl,
+      languages: {
+        en: postUrl,
+        es: `${postUrl}?lang=es`,
+        fr: `${postUrl}?lang=fr`,
+        de: `${postUrl}?lang=de`,
+        it: `${postUrl}?lang=it`,
+        pt: `${postUrl}?lang=pt`,
+        ar: `${postUrl}?lang=ar`,
+        zh: `${postUrl}?lang=zh`,
+        ja: `${postUrl}?lang=ja`,
+        ko: `${postUrl}?lang=ko`,
+      },
     },
   }
 }

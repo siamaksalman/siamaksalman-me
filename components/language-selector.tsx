@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Globe } from "lucide-react"
@@ -19,19 +19,22 @@ const LANGUAGES = [
 ]
 
 export function LanguageSelector() {
-  const [currentLang, setCurrentLang] = useState("en")
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
 
-  useEffect(() => {
-    const saved = localStorage.getItem("preferredLanguage")
-    if (saved) {
-      setCurrentLang(saved)
-    }
-  }, [])
+  const currentLang = searchParams.get("lang") || "en"
 
   const handleLanguageChange = (langCode: string) => {
-    setCurrentLang(langCode)
-    localStorage.setItem("preferredLanguage", langCode)
-    window.dispatchEvent(new CustomEvent("languageChange", { detail: langCode }))
+    const params = new URLSearchParams(searchParams.toString())
+    if (langCode === "en") {
+      params.delete("lang")
+    } else {
+      params.set("lang", langCode)
+    }
+
+    const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname
+    router.push(newUrl)
   }
 
   const currentLanguage = LANGUAGES.find((l) => l.code === currentLang) || LANGUAGES[0]
