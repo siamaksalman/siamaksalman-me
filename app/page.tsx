@@ -1,10 +1,8 @@
 import { sql } from "@/lib/db"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import Link from "next/link"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { LanguageSelector } from "@/components/language-selector"
+import { TranslatedPostList } from "@/components/translated-post-list"
 
 export const metadata: Metadata = {
   title: "Home",
@@ -68,31 +66,19 @@ export default async function HomePage() {
       </header>
 
       <main className="max-w-4xl mx-auto px-8 py-12">
-        <div className="space-y-6">
-          {posts.length === 0 ? (
-            <Card>
-              <CardContent className="py-12 text-center">
-                <p className="text-muted-foreground">No posts published yet. Check back soon!</p>
-              </CardContent>
-            </Card>
-          ) : (
-            posts.map((post) => (
-              <Link key={post.id} href={`/posts/${post.slug}`}>
-                <Card className="hover:border-primary transition-colors cursor-pointer">
-                  <CardHeader>
-                    <div className="flex items-start justify-between gap-4">
-                      <CardTitle className="text-balance">{post.title}</CardTitle>
-                      <Badge variant="outline">{new Date(post.created_at).toLocaleDateString()}</Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-muted-foreground text-pretty leading-relaxed">{post.excerpt}</p>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))
-          )}
-        </div>
+        <Suspense
+          fallback={
+            <div className="space-y-6">
+              {Array(3)
+                .fill(0)
+                .map((_, i) => (
+                  <div key={i} className="h-48 bg-muted animate-pulse rounded-lg" />
+                ))}
+            </div>
+          }
+        >
+          <TranslatedPostList initialPosts={posts} />
+        </Suspense>
       </main>
     </div>
   )
