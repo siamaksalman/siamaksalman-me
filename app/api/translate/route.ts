@@ -13,7 +13,7 @@ export async function POST(request: Request) {
 
     console.log("[v0] Translating:", { targetLanguage, type, textLength: text.length })
 
-    const model = genAI.getGenerativeModel({ model: "gemini-pro" })
+    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" })
 
     let prompt = ""
     if (type === "title") {
