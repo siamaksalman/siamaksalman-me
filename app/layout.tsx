@@ -14,15 +14,14 @@ const _geistMono = V0_Font_Geist_Mono({ subsets: ['latin'], weight: ["100","200"
 
 export const metadata: Metadata = {
   title: {
-    default: "AI Blog Platform - AI-Powered Content Generation",
-    template: "%s | AI Blog Platform",
+    default: "My Blog by Siamak Salman",
+    template: "%s | My Blog by Siamak Salman",
   },
-  description:
-    "A powerful blogging platform with AI-powered content generation. Create, manage, and publish blog posts with the help of advanced AI technology.",
-  keywords: ["AI blog", "content generation", "blogging platform", "AI writing", "automated content"],
-  authors: [{ name: "AI Blog Platform" }],
-  creator: "AI Blog Platform",
-  publisher: "AI Blog Platform",
+  description: "Personal blog featuring insights on technology, innovation, and more by Siamak Salman.",
+  keywords: ["blog", "Siamak Salman", "technology", "innovation", "insights"],
+  authors: [{ name: "Siamak Salman" }],
+  creator: "Siamak Salman",
+  publisher: "Siamak Salman",
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"),
   alternates: {
     canonical: "/",
@@ -31,15 +30,15 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "/",
-    title: "AI Blog Platform - AI-Powered Content Generation",
-    description: "A powerful blogging platform with AI-powered content generation",
-    siteName: "AI Blog Platform",
+    title: "My Blog by Siamak Salman",
+    description: "Personal blog featuring insights on technology, innovation, and more",
+    siteName: "My Blog by Siamak Salman",
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI Blog Platform - AI-Powered Content Generation",
-    description: "A powerful blogging platform with AI-powered content generation",
-    creator: "@aiblogplatform",
+    title: "My Blog by Siamak Salman",
+    description: "Personal blog featuring insights on technology, innovation, and more",
+    creator: "@siamaksalman",
   },
   robots: {
     index: true,

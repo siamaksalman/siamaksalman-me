@@ -36,19 +36,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: post.title,
     description: post.excerpt,
     keywords: post.title.split(" "),
-    authors: [{ name: "AI Blog Platform" }],
+    authors: [{ name: "Siamak Salman" }],
     openGraph: {
       type: "article",
       title: post.title,
       description: post.excerpt,
       url: postUrl,
       publishedTime: post.created_at,
-      authors: ["AI Blog Platform"],
+      modifiedTime: post.updated_at || post.created_at,
+      authors: ["Siamak Salman"],
     },
     twitter: {
       card: "summary_large_image",
       title: post.title,
       description: post.excerpt,
+      creator: "@siamaksalman",
     },
     alternates: {
       canonical: postUrl,
@@ -78,12 +80,12 @@ export default async function PostPage({ params }: PageProps) {
     datePublished: post.created_at,
     dateModified: post.updated_at || post.created_at,
     author: {
-      "@type": "Organization",
-      name: "AI Blog Platform",
+      "@type": "Person",
+      name: "Siamak Salman",
     },
     publisher: {
-      "@type": "Organization",
-      name: "AI Blog Platform",
+      "@type": "Person",
+      name: "Siamak Salman",
     },
     mainEntityOfPage: {
       "@type": "WebPage",

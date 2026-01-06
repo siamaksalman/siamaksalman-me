@@ -6,10 +6,10 @@ import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Home",
-  description: "Explore our collection of AI-powered blog posts covering technology, innovation, and insights.",
+  description: "Explore insights and articles on technology, innovation, and more from Siamak Salman.",
   openGraph: {
-    title: "AI Blog Platform - Latest Posts",
-    description: "Explore our collection of AI-powered blog posts",
+    title: "My Blog by Siamak Salman - Latest Posts",
+    description: "Explore insights and articles from Siamak Salman",
   },
 }
 
@@ -26,18 +26,23 @@ export default async function HomePage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Blog",
-    name: "AI Blog Platform",
-    description: "A powerful blogging platform with AI-powered content generation",
+    name: "My Blog by Siamak Salman",
+    description: "Personal blog featuring insights on technology, innovation, and more",
     url: process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000",
+    author: {
+      "@type": "Person",
+      name: "Siamak Salman",
+    },
     blogPost: posts.map((post) => ({
       "@type": "BlogPosting",
       headline: post.title,
       description: post.excerpt,
       url: `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/posts/${post.slug}`,
       datePublished: post.created_at,
+      dateModified: post.updated_at || post.created_at,
       author: {
-        "@type": "Organization",
-        name: "AI Blog Platform",
+        "@type": "Person",
+        name: "Siamak Salman",
       },
     })),
   }
@@ -48,8 +53,8 @@ export default async function HomePage() {
 
       <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-4xl mx-auto px-8 py-6">
-          <h1 className="text-3xl font-bold">AI Blog Platform</h1>
-          <p className="text-muted-foreground mt-2">Powered by AI-generated content</p>
+          <h1 className="text-3xl font-bold">My Blog by Siamak Salman</h1>
+          <p className="text-muted-foreground mt-2">Insights on technology and innovation</p>
         </div>
       </header>
 

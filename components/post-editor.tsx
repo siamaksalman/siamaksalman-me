@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Loader2, Sparkles, Wand2 } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { useToast } from "@/hooks/use-toast"
+import { TranslationManager } from "@/components/translation-manager"
 
 interface PostEditorProps {
   initialData?: {
@@ -160,123 +161,134 @@ export function PostEditor({ initialData, onSave, onCancel }: PostEditorProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{initialData?.id ? "Edit Post" : "Create New Post"}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="title">Title</Label>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => generateContent("title")}
-              disabled={generating || !content}
-            >
-              <Sparkles className="h-4 w-4 mr-1" />
-              AI Generate
-            </Button>
-          </div>
-          <Input
-            id="title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Enter post title..."
-          />
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="excerpt">Excerpt</Label>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => generateContent("excerpt")}
-              disabled={generating || !title || !content}
-            >
-              <Sparkles className="h-4 w-4 mr-1" />
-              AI Generate
-            </Button>
-          </div>
-          <Textarea
-            id="excerpt"
-            value={excerpt}
-            onChange={(e) => setExcerpt(e.target.value)}
-            placeholder="Brief description of the post..."
-            rows={3}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="content">Content (Markdown)</Label>
-            <div className="flex gap-2">
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>{initialData?.id ? "Edit Post" : "Create New Post"}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="title">Title</Label>
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => generateContent("content")}
-                disabled={generating || enhancing || !title}
+                onClick={() => generateContent("title")}
+                disabled={generating || !content}
               >
                 <Sparkles className="h-4 w-4 mr-1" />
                 AI Generate
               </Button>
             </div>
+            <Input
+              id="title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Enter post title..."
+            />
           </div>
-          <Textarea
-            id="content"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Write your post content in markdown..."
-            rows={15}
-            className="font-mono"
-          />
-          <div className="flex gap-2 flex-wrap">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => enhanceContent("improve")}
-              disabled={generating || enhancing || !content}
-            >
-              <Wand2 className="h-4 w-4 mr-1" />
-              {enhancing ? "Enhancing..." : "Improve with Gemini"}
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="excerpt">Excerpt</Label>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => generateContent("excerpt")}
+                disabled={generating || !title || !content}
+              >
+                <Sparkles className="h-4 w-4 mr-1" />
+                AI Generate
+              </Button>
+            </div>
+            <Textarea
+              id="excerpt"
+              value={excerpt}
+              onChange={(e) => setExcerpt(e.target.value)}
+              placeholder="Brief description of the post..."
+              rows={3}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="content">Content (Markdown)</Label>
+              <div className="flex gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => generateContent("content")}
+                  disabled={generating || enhancing || !title}
+                >
+                  <Sparkles className="h-4 w-4 mr-1" />
+                  AI Generate
+                </Button>
+              </div>
+            </div>
+            <Textarea
+              id="content"
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Write your post content in markdown..."
+              rows={15}
+              className="font-mono"
+            />
+            <div className="flex gap-2 flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => enhanceContent("improve")}
+                disabled={generating || enhancing || !content}
+              >
+                <Wand2 className="h-4 w-4 mr-1" />
+                {enhancing ? "Enhancing..." : "Improve with Gemini"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => enhanceContent("expand")}
+                disabled={generating || enhancing || !content}
+              >
+                <Wand2 className="h-4 w-4 mr-1" />
+                Expand
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => enhanceContent("simplify")}
+                disabled={generating || enhancing || !content}
+              >
+                <Wand2 className="h-4 w-4 mr-1" />
+                Simplify
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <Switch id="published" checked={published} onCheckedChange={setPublished} />
+            <Label htmlFor="published">Published</Label>
+          </div>
+
+          <div className="flex gap-2">
+            <Button onClick={handleSave} disabled={saving || generating || enhancing}>
+              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save Post
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => enhanceContent("expand")}
-              disabled={generating || enhancing || !content}
-            >
-              <Wand2 className="h-4 w-4 mr-1" />
-              Expand
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => enhanceContent("simplify")}
-              disabled={generating || enhancing || !content}
-            >
-              <Wand2 className="h-4 w-4 mr-1" />
-              Simplify
+            <Button variant="outline" onClick={onCancel}>
+              Cancel
             </Button>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        <div className="flex items-center space-x-2">
-          <Switch id="published" checked={published} onCheckedChange={setPublished} />
-          <Label htmlFor="published">Published</Label>
-        </div>
-
-        <div className="flex gap-2">
-          <Button onClick={handleSave} disabled={saving || generating || enhancing}>
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Save Post
-          </Button>
-          <Button variant="outline" onClick={onCancel}>
-            Cancel
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+      {initialData?.id && (
+        <TranslationManager
+          postId={initialData.id}
+          originalTitle={title}
+          originalContent={content}
+          originalExcerpt={excerpt}
+        />
+      )}
+    </div>
   )
 }
