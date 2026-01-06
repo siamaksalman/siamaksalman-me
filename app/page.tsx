@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import type { Metadata } from "next"
+import { LanguageSelector } from "@/components/language-selector"
 
 export const metadata: Metadata = {
   title: "Home",
@@ -53,8 +54,13 @@ export default async function HomePage() {
 
       <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-4xl mx-auto px-8 py-6">
-          <h1 className="text-3xl font-bold">My Blog by Siamak Salman</h1>
-          <p className="text-muted-foreground mt-2">Insights on technology and innovation</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold">My Blog by Siamak Salman</h1>
+              <p className="text-muted-foreground mt-2">Insights on technology and innovation</p>
+            </div>
+            <LanguageSelector />
+          </div>
         </div>
       </header>
 
