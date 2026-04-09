@@ -3,12 +3,14 @@
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { useEffect, useState } from "react"
+import { PostIllustration } from "@/components/post-illustration"
 
 interface Post {
   id: number
   title: string
   slug: string
   excerpt: string
+  content: string
   created_at: string
   published: boolean
 }
@@ -25,6 +27,10 @@ function formatDate(dateStr: string) {
     day: "numeric",
     year: "numeric",
   })
+}
+
+function readTime(content: string) {
+  return Math.max(1, Math.ceil(content.trim().split(/\s+/).length / 200))
 }
 
 export function TranslatedPostList({ initialPosts }: { initialPosts: Post[] }) {
@@ -65,53 +71,56 @@ export function TranslatedPostList({ initialPosts }: { initialPosts: Post[] }) {
 
   if (posts.length === 0) {
     return (
-      <div className="py-20 text-center">
-        <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground">
-          No posts yet
-        </p>
+      <div className="border-t border-border py-16 text-center">
+        <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground">No posts yet</p>
       </div>
     )
   }
 
   return (
-    <div>
+    <div className="border-t border-border">
       {posts.map((post, index) => {
         const translation = translations[post.id]
         const displayTitle = translation?.title || post.title
+        const displayExcerpt = translation?.excerpt || post.excerpt
         const displaySlug = translation?.slug || post.slug
         const isTranslated = currentLang !== "en" && !!translation
         const href = currentLang !== "en" ? `/posts/${displaySlug}?lang=${currentLang}` : `/posts/${displaySlug}`
-        const num = String(index + 1).padStart(2, "0")
+        const mins = readTime(post.content)
 
         return (
-          <article key={post.id} className="post-entry animate-fade-up border-b border-border">
+          <article key={post.id} className="post-entry animate-fade-up border-b border-border py-8">
+            <PostIllustration index={index} />
+
+            <h2 className="font-serif text-xl md:text-2xl leading-snug tracking-tight mb-2">
+              {displayTitle}
+              {isTranslated && (
+                <span className="ml-2 font-mono text-[9px] tracking-widest uppercase text-gold border border-gold/30 px-1 py-0.5 align-middle">
+                  TR
+                </span>
+              )}
+            </h2>
+
+            <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-3">
+              {formatDate(post.created_at)} · {mins} min read
+            </p>
+
+            <p className="text-sm text-muted-foreground leading-relaxed mb-4 line-clamp-3">
+              {displayExcerpt}
+            </p>
+
             <Link
               href={href}
-              className="flex items-baseline gap-4 py-5 group hover:bg-accent/50 transition-colors -mx-2 px-2"
+              className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors border-b border-muted-foreground/30 hover:border-foreground pb-px"
             >
-              <span className="font-mono text-[10px] text-muted-foreground/40 tabular-nums w-5 shrink-0 pt-0.5">
-                {num}
-              </span>
-
-              <span className="flex-1 font-serif text-base md:text-lg leading-snug group-hover:text-gold transition-colors">
-                {displayTitle}
-                {isTranslated && (
-                  <span className="ml-2 font-mono text-[9px] tracking-widest uppercase text-gold/60 border border-gold/30 px-1 py-0.5 align-middle">
-                    TR
-                  </span>
-                )}
-              </span>
-
-              <time className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground/50 shrink-0">
-                {formatDate(post.created_at)}
-              </time>
+              Continue reading →
             </Link>
           </article>
         )
       })}
 
       {loading && (
-        <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground text-center py-4">
+        <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground text-center py-6">
           Loading…
         </p>
       )}

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "Home",
   description: "Insights on technology, leadership, and building things that matter — by Siamak Salman.",
   openGraph: {
-    title: "SB — Siamak Salman",
+    title: "Siamak Salman",
     description: "Writing on technology, leadership, and building things that matter.",
   },
 }
@@ -22,7 +22,8 @@ function JsonLdScript({ data }: { data: object }) {
 
 export default async function HomePage() {
   const posts = await sql`
-    SELECT * FROM posts
+    SELECT id, title, slug, excerpt, content, created_at, published
+    FROM posts
     WHERE published = true
     ORDER BY created_at DESC
   `
@@ -30,7 +31,7 @@ export default async function HomePage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Blog",
-    name: "SB — Siamak Salman",
+    name: "Siamak Salman",
     description: "Writing on technology, leadership, and building things that matter.",
     url: process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000",
     author: { "@type": "Person", name: "Siamak Salman" },
@@ -46,46 +47,43 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen bg-background">
       <JsonLdScript data={jsonLd} />
 
-      <header className="border-b border-border">
-        <div className="max-w-2xl mx-auto px-6 py-5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="font-serif text-xl italic text-gold">SB</span>
-            <span className="text-border">·</span>
-            <span className="font-mono text-[11px] tracking-widest uppercase text-muted-foreground">
-              Siamak Salman
-            </span>
-          </div>
-          <a
-            href="https://siamaksalman.me"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground/60 hover:text-gold transition-colors"
-          >
-            About ↗
-          </a>
-        </div>
-      </header>
+      <div className="max-w-lg mx-auto px-6">
+        {/* ── Hero ── */}
+        <section className="pt-16 pb-10">
+          <h1 className="font-serif text-[3.5rem] md:text-[4.5rem] leading-[1] tracking-tight mb-4">
+            Siamak<br />Salman
+          </h1>
 
-      <main className="flex-1 max-w-2xl mx-auto px-6 py-14 w-full">
-        <div className="flex items-center justify-between mb-6">
-          <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground">Writing</p>
-          <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground/50">
-            {posts.length} {posts.length === 1 ? "post" : "posts"}
+          <p className="text-xs text-muted-foreground mb-6">Fractional CTO · Writer</p>
+
+          <p className="text-sm leading-relaxed text-muted-foreground max-w-xs mb-10">
+            I write about technology, leadership, and building things that actually matter.
+            Systems, teams, and the ideas behind both.
           </p>
-        </div>
 
-        <div className="border-t border-border">
+          <a
+            href="#posts"
+            className="inline-block border border-foreground px-6 py-2 font-serif text-base italic hover:bg-foreground hover:text-background transition-colors"
+          >
+            Read.
+          </a>
+        </section>
+
+        {/* ── Post list ── */}
+        <section id="posts" className="pb-16">
           <Suspense
             fallback={
-              <div>
-                {Array(4).fill(0).map((_, i) => (
-                  <div key={i} className="border-b border-border py-5 flex items-center gap-4">
-                    <div className="w-4 h-2.5 bg-muted animate-pulse" />
-                    <div className="flex-1 h-4 bg-muted animate-pulse" />
-                    <div className="w-16 h-2.5 bg-muted animate-pulse" />
+              <div className="border-t border-border">
+                {Array(3).fill(0).map((_, i) => (
+                  <div key={i} className="border-b border-border py-8 space-y-3">
+                    <div className="h-24 bg-muted animate-pulse" />
+                    <div className="h-5 bg-muted animate-pulse w-3/4" />
+                    <div className="h-3 bg-muted animate-pulse w-24" />
+                    <div className="h-3 bg-muted animate-pulse w-full" />
+                    <div className="h-3 bg-muted animate-pulse w-2/3" />
                   </div>
                 ))}
               </div>
@@ -93,16 +91,28 @@ export default async function HomePage() {
           >
             <TranslatedPostList initialPosts={posts} />
           </Suspense>
-        </div>
-      </main>
+        </section>
 
-      <footer className="border-t border-border">
-        <div className="max-w-2xl mx-auto px-6 py-5">
-          <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground/40">
-            © {new Date().getFullYear()} Siamak Salman
-          </p>
-        </div>
-      </footer>
+        {/* ── Email subscription ── */}
+        <section className="border-t border-border py-12">
+          <p className="text-xs text-muted-foreground mb-4">Get an email when there is a new article</p>
+          <form className="flex items-end gap-4" onSubmit={(e) => e.preventDefault()}>
+            <div className="flex-1">
+              <input
+                type="email"
+                placeholder="your email"
+                className="w-full border-b border-border bg-transparent text-sm py-2 outline-none placeholder:text-muted-foreground/50 focus:border-foreground transition-colors"
+              />
+            </div>
+            <button
+              type="submit"
+              className="font-mono text-[10px] tracking-widest uppercase border border-foreground px-4 py-2 hover:bg-foreground hover:text-background transition-colors shrink-0"
+            >
+              Subscribe
+            </button>
+          </form>
+        </section>
+      </div>
     </div>
   )
 }

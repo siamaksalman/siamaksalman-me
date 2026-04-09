@@ -74,6 +74,18 @@ export default async function PostPage({ params }: PageProps) {
   const [post] = await sql`SELECT * FROM posts WHERE slug = ${slug} AND published = true`
   if (!post) notFound()
 
+  // Adjacent posts for prev/next navigation
+  const [prevPost] = await sql`
+    SELECT slug FROM posts
+    WHERE published = true AND created_at < ${post.created_at}
+    ORDER BY created_at DESC LIMIT 1
+  `
+  const [nextPost] = await sql`
+    SELECT slug FROM posts
+    WHERE published = true AND created_at > ${post.created_at}
+    ORDER BY created_at ASC LIMIT 1
+  `
+
   const schemas = [
     buildArticleSchema(post, null, baseUrl),
     buildBreadcrumbSchema(post.title, postUrl, baseUrl),
@@ -84,29 +96,40 @@ export default async function PostPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen">
-      {/* serializeJsonLd escapes <, >, & — safe against </script> injection */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
 
-      <header className="border-b border-border">
-        <div className="max-w-2xl mx-auto px-6 py-5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="font-serif text-xl italic text-gold">SB</Link>
-            <span className="text-border">·</span>
+      <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <div className="max-w-lg mx-auto px-6 py-4 flex items-center justify-between">
+          <Link href="/" className="font-serif text-sm italic text-foreground hover:text-gold transition-colors">
+            Siamak Salman
+          </Link>
+
+          <div className="flex items-center gap-1">
             <Link
-              href="/"
-              className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors"
+              href={prevPost ? `/posts/${prevPost.slug}` : "/"}
+              aria-label="Previous post"
+              className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
             >
-              ← Writing
+              ←
             </Link>
+            <Link
+              href={nextPost ? `/posts/${nextPost.slug}` : "/"}
+              aria-label="Next post"
+              className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+            >
+              →
+            </Link>
+            <div className="ml-2">
+              <Suspense fallback={<div className="h-6 w-20 bg-muted animate-pulse" />}>
+                <LanguageSelector postSlug={slug} />
+              </Suspense>
+            </div>
           </div>
-          <Suspense fallback={<div className="h-7 w-24 bg-muted animate-pulse" />}>
-            <LanguageSelector postSlug={slug} />
-          </Suspense>
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-6 py-14">
-        <TranslatedPostContent post={post} translation={null} />
+      <main className="max-w-lg mx-auto px-6 py-12">
+        <TranslatedPostContent post={post} translation={null} url={postUrl} />
       </main>
     </div>
   )
