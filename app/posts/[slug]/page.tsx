@@ -1,7 +1,6 @@
 import { sql } from "@/lib/db"
 import { notFound } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { LanguageSelector } from "@/components/language-selector"
@@ -88,31 +87,26 @@ export default async function PostPage({ params }: PageProps) {
       {/* serializeJsonLd escapes <, >, & — safe against </script> injection */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
 
-      <header className="border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="max-w-5xl mx-auto px-8 py-5 flex items-center justify-between">
-          <div className="flex items-center gap-5">
-            <Link href="/" className="font-serif text-xl font-black italic text-gold tracking-tight hover:opacity-80 transition-opacity">
-              SB
-            </Link>
-            <div className="h-4 w-px bg-border" />
+      <header className="border-b border-border">
+        <div className="max-w-2xl mx-auto px-6 py-5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Link href="/" className="font-serif text-xl italic text-gold">SB</Link>
+            <span className="text-border">·</span>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 font-mono text-[10px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors"
+              className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors"
             >
-              <ArrowLeft className="h-3 w-3" />
-              All posts
+              ← Writing
             </Link>
           </div>
-          <Suspense fallback={<div className="h-8 w-28 bg-muted animate-pulse" />}>
+          <Suspense fallback={<div className="h-7 w-24 bg-muted animate-pulse" />}>
             <LanguageSelector postSlug={slug} />
           </Suspense>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-8 py-14 max-w-[72ch] lg:max-w-5xl">
-        <div className="max-w-[68ch]">
-          <TranslatedPostContent post={post} translation={null} />
-        </div>
+      <main className="max-w-2xl mx-auto px-6 py-14">
+        <TranslatedPostContent post={post} translation={null} />
       </main>
     </div>
   )

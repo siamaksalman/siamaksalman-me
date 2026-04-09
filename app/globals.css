@@ -3,75 +3,75 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ─── Light mode: warm parchment editorial ─── */
+/* ─── Light mode: white + navy ─── */
 :root {
-  --background: #f7f4ee;
-  --foreground: #18140e;
-  --card: #f2ede4;
-  --card-foreground: #18140e;
-  --popover: #ede8de;
-  --popover-foreground: #18140e;
-  --primary: #8a5c1e;
-  --primary-foreground: #f7f4ee;
-  --secondary: #ede8de;
-  --secondary-foreground: #18140e;
-  --muted: #e8e2d4;
-  --muted-foreground: #7a7060;
-  --accent: #e2dac8;
-  --accent-foreground: #18140e;
-  --destructive: #c0392b;
-  --destructive-foreground: #f7f4ee;
-  --border: #d8d0be;
-  --input: #d8d0be;
-  --ring: #8a5c1e;
-  --gold: #8a5c1e;
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #f8fafc;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #1e3a6e;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #e8edf7;
+  --accent-foreground: #0f172a;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #1e3a6e;
+  --gold: #1e3a6e;
   --radius: 0rem;
-  --sidebar: #f2ede4;
-  --sidebar-foreground: #18140e;
-  --sidebar-primary: #18140e;
-  --sidebar-primary-foreground: #f7f4ee;
-  --sidebar-accent: #e8e2d4;
-  --sidebar-accent-foreground: #18140e;
-  --sidebar-border: #d8d0be;
-  --sidebar-ring: #8a5c1e;
+  --sidebar: #f8fafc;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #0f172a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f5f9;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #1e3a6e;
   --shadow-x: 0px;
   --shadow-y: 2px;
   --shadow-blur: 8px;
   --shadow-spread: 0px;
-  --shadow-opacity: 0.08;
-  --shadow-color: #18140e;
+  --shadow-opacity: 0.06;
+  --shadow-color: #0f172a;
 }
 
-/* ─── Dark mode: deep ink editorial ─── */
+/* ─── Dark mode: deep navy ─── */
 .dark {
-  --background: #0e0c09;
-  --foreground: #f0ece3;
-  --card: #16130f;
-  --card-foreground: #f0ece3;
-  --popover: #1c1914;
-  --popover-foreground: #f0ece3;
-  --primary: #c4954a;
-  --primary-foreground: #0e0c09;
-  --secondary: #1e1b16;
-  --secondary-foreground: #f0ece3;
-  --muted: #201d18;
-  --muted-foreground: #9e9b94;
-  --accent: #2a2620;
-  --accent-foreground: #f0ece3;
-  --destructive: #e05555;
-  --destructive-foreground: #f0ece3;
-  --border: #2a2520;
-  --input: #2a2520;
-  --ring: #c4954a;
-  --gold: #c4954a;
-  --sidebar: #16130f;
-  --sidebar-foreground: #f0ece3;
-  --sidebar-primary: #f0ece3;
-  --sidebar-primary-foreground: #0e0c09;
-  --sidebar-accent: #201d18;
-  --sidebar-accent-foreground: #f0ece3;
-  --sidebar-border: #2a2520;
-  --sidebar-ring: #c4954a;
+  --background: #0c1426;
+  --foreground: #e2e8f0;
+  --card: #111c35;
+  --card-foreground: #e2e8f0;
+  --popover: #0c1426;
+  --popover-foreground: #e2e8f0;
+  --primary: #93b4dc;
+  --primary-foreground: #0c1426;
+  --secondary: #172038;
+  --secondary-foreground: #e2e8f0;
+  --muted: #172038;
+  --muted-foreground: #94a3b8;
+  --accent: #1e2d45;
+  --accent-foreground: #e2e8f0;
+  --destructive: #f87171;
+  --destructive-foreground: #0c1426;
+  --border: #1e2d45;
+  --input: #1e2d45;
+  --ring: #93b4dc;
+  --gold: #93b4dc;
+  --sidebar: #111c35;
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-primary: #e2e8f0;
+  --sidebar-primary-foreground: #0c1426;
+  --sidebar-accent: #1e2d45;
+  --sidebar-accent-foreground: #e2e8f0;
+  --sidebar-border: #1e2d45;
+  --sidebar-ring: #93b4dc;
   --shadow-x: 0px;
   --shadow-y: 2px;
   --shadow-blur: 8px;
@@ -133,43 +133,29 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "kern" 1, "liga" 1;
   }
 }
 
-/* ─── Grain overlay for depth ─── */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0.025;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 300px 300px;
-}
-
-/* ─── Staggered entrance animations ─── */
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(16px); }
+/* ─── Entrance animation ─── */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
 .animate-fade-up {
-  animation: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade-in 0.35s ease both;
 }
 
-/* Stagger delays for post list items */
-.post-entry:nth-child(1)  { animation-delay: 0.05s; }
-.post-entry:nth-child(2)  { animation-delay: 0.10s; }
-.post-entry:nth-child(3)  { animation-delay: 0.15s; }
-.post-entry:nth-child(4)  { animation-delay: 0.20s; }
-.post-entry:nth-child(5)  { animation-delay: 0.25s; }
-.post-entry:nth-child(6)  { animation-delay: 0.30s; }
-.post-entry:nth-child(7)  { animation-delay: 0.35s; }
-.post-entry:nth-child(8)  { animation-delay: 0.40s; }
+.post-entry:nth-child(1) { animation-delay: 0.04s; }
+.post-entry:nth-child(2) { animation-delay: 0.08s; }
+.post-entry:nth-child(3) { animation-delay: 0.12s; }
+.post-entry:nth-child(4) { animation-delay: 0.16s; }
+.post-entry:nth-child(5) { animation-delay: 0.20s; }
+.post-entry:nth-child(6) { animation-delay: 0.24s; }
+.post-entry:nth-child(7) { animation-delay: 0.28s; }
+.post-entry:nth-child(8) { animation-delay: 0.32s; }
 
-/* ─── Editorial prose overrides ─── */
+/* ─── Prose overrides ─── */
 .editorial-prose .prose {
   --tw-prose-body: var(--foreground);
   --tw-prose-headings: var(--foreground);
@@ -194,37 +180,20 @@ body::after {
 .editorial-prose .prose h3,
 .editorial-prose .prose h4 {
   font-family: var(--font-display), Georgia, serif;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: -0.02em;
 }
 
 .editorial-prose .prose p {
-  line-height: 1.8;
+  line-height: 1.85;
 }
 
 .editorial-prose .prose blockquote {
   border-left-color: var(--gold);
+  font-family: var(--font-display), Georgia, serif;
   font-style: italic;
-  font-family: var(--font-display), Georgia, serif;
-  font-size: 1.1em;
 }
 
-/* ─── Drop cap for first paragraph ─── */
-.editorial-prose .prose > p:first-of-type::first-letter {
-  font-family: var(--font-display), Georgia, serif;
-  font-size: 4.2rem;
-  font-weight: 900;
-  float: left;
-  line-height: 0.82;
-  padding-right: 0.08em;
-  padding-top: 0.06em;
-  color: var(--gold);
-}
-
-/* ─── Gold accent utility ─── */
-.text-gold {
-  color: var(--gold);
-}
-.border-gold {
-  border-color: var(--gold);
-}
+/* ─── Accent utilities ─── */
+.text-gold  { color: var(--gold); }
+.border-gold { border-color: var(--gold); }

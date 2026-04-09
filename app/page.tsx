@@ -46,76 +46,62 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen flex flex-col">
       <JsonLdScript data={jsonLd} />
 
-      {/* ── Masthead ── */}
-      <header className="border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="max-w-5xl mx-auto px-8 py-7 flex items-center justify-between">
-          <div className="flex items-center gap-5">
-            <span className="font-serif text-2xl font-black italic text-gold tracking-tight">SB</span>
-            <div className="h-5 w-px bg-border" />
-            <div>
-              <p className="font-mono text-[10px] tracking-[0.2em] uppercase text-muted-foreground leading-tight">
-                Siamak Salman
-              </p>
-              <p className="font-mono text-[9px] tracking-[0.15em] uppercase text-muted-foreground/50 leading-tight">
-                Fractional CTO &amp; Writer
-              </p>
-            </div>
+      <header className="border-b border-border">
+        <div className="max-w-2xl mx-auto px-6 py-5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="font-serif text-xl italic text-gold">SB</span>
+            <span className="text-border">·</span>
+            <span className="font-mono text-[11px] tracking-widest uppercase text-muted-foreground">
+              Siamak Salman
+            </span>
           </div>
           <a
             href="https://siamaksalman.me"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground hover:text-gold transition-colors duration-200"
+            className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground/60 hover:text-gold transition-colors"
           >
-            siamaksalman.me ↗
+            About ↗
           </a>
         </div>
       </header>
 
-      {/* ── Hero ── */}
-      <section className="max-w-5xl mx-auto px-8 pt-16 pb-10 animate-fade-up">
-        <h1 className="font-serif text-5xl md:text-7xl font-bold leading-[1.05] tracking-tight text-balance">
-          Thoughts on<br />
-          <em className="italic font-normal text-gold">Technology</em>{" "}
-          &amp; Leadership
-        </h1>
-        <p className="font-mono text-xs tracking-[0.15em] uppercase text-muted-foreground mt-6">
-          Writing on building teams, systems, and things that matter
-        </p>
-        <div className="mt-8 h-px bg-gradient-to-r from-gold/60 via-gold/20 to-transparent" />
-      </section>
+      <main className="flex-1 max-w-2xl mx-auto px-6 py-14 w-full">
+        <div className="flex items-center justify-between mb-6">
+          <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground">Writing</p>
+          <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground/50">
+            {posts.length} {posts.length === 1 ? "post" : "posts"}
+          </p>
+        </div>
 
-      {/* ── Post list ── */}
-      <main className="max-w-5xl mx-auto px-8 pb-24">
-        <Suspense
-          fallback={
-            <div>
-              {Array(4).fill(0).map((_, i) => (
-                <div key={i} className="border-b border-border py-8 flex gap-8">
-                  <div className="w-6 h-3 bg-muted animate-pulse mt-1" />
-                  <div className="flex-1 space-y-3">
-                    <div className="h-3 bg-muted animate-pulse w-24" />
-                    <div className="h-7 bg-muted animate-pulse w-3/4" />
-                    <div className="h-3 bg-muted animate-pulse w-1/2" />
+        <div className="border-t border-border">
+          <Suspense
+            fallback={
+              <div>
+                {Array(4).fill(0).map((_, i) => (
+                  <div key={i} className="border-b border-border py-5 flex items-center gap-4">
+                    <div className="w-4 h-2.5 bg-muted animate-pulse" />
+                    <div className="flex-1 h-4 bg-muted animate-pulse" />
+                    <div className="w-16 h-2.5 bg-muted animate-pulse" />
                   </div>
-                </div>
-              ))}
-            </div>
-          }
-        >
-          <TranslatedPostList initialPosts={posts} />
-        </Suspense>
+                ))}
+              </div>
+            }
+          >
+            <TranslatedPostList initialPosts={posts} />
+          </Suspense>
+        </div>
       </main>
 
-      {/* ── Footer ── */}
-      <footer className="border-t border-border/40 max-w-5xl mx-auto px-8 py-8 flex items-center justify-between">
-        <span className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground/50">
-          © {new Date().getFullYear()} Siamak Salman
-        </span>
-        <span className="font-mono text-[10px] tracking-widest uppercase text-gold/40">SB</span>
+      <footer className="border-t border-border">
+        <div className="max-w-2xl mx-auto px-6 py-5">
+          <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground/40">
+            © {new Date().getFullYear()} Siamak Salman
+          </p>
+        </div>
       </footer>
     </div>
   )
