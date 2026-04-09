@@ -1,10 +1,4 @@
 import { neon } from "@neondatabase/serverless"
-import fs from "fs"
-import path from "path"
-import { fileURLToPath } from "url"
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
 
 async function main() {
   if (!process.env.DATABASE_URL) {
@@ -16,9 +10,10 @@ async function main() {
 
   try {
     console.log("Running admin-security migration...")
-    const sqlPath = path.join(__dirname, "migrate-admin-security.sql")
-    const sqlContent = fs.readFileSync(sqlPath, "utf8")
-    await sql(sqlContent)
+    await sql.query(`ALTER TABLE admin_users
+      ADD COLUMN IF NOT EXISTS setup_locked BOOLEAN NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS recovery_question TEXT,
+      ADD COLUMN IF NOT EXISTS recovery_answer_hash TEXT`)
     console.log("Migration complete. Verifying schema...")
 
     const cols = await sql`

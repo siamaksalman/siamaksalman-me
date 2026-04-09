@@ -1,10 +1,4 @@
 import { neon } from "@neondatabase/serverless"
-import fs from "fs"
-import path from "path"
-import { fileURLToPath } from "url"
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
 
 async function main() {
   if (!process.env.DATABASE_URL) {
@@ -19,9 +13,14 @@ async function main() {
     console.log(`Rows before migration: ${before[0].count}`)
 
     console.log("Running SEO/GEO migration...")
-    const sqlPath = path.join(__dirname, "migrate-seo-geo.sql")
-    const sqlContent = fs.readFileSync(sqlPath, "utf8")
-    await sql(sqlContent)
+    await sql.query("ALTER TABLE post_translations RENAME COLUMN language_code TO locale_code")
+    await sql.query("ALTER TABLE post_translations ALTER COLUMN locale_code TYPE VARCHAR(10)")
+    await sql.query(`UPDATE post_translations SET locale_code = CASE locale_code
+      WHEN 'es' THEN 'es-ES' WHEN 'fr' THEN 'fr-FR' WHEN 'de' THEN 'de-DE'
+      WHEN 'it' THEN 'it-IT' WHEN 'pt' THEN 'pt-BR' WHEN 'ar' THEN 'ar-SA'
+      WHEN 'zh' THEN 'zh-CN' WHEN 'ja' THEN 'ja-JP' WHEN 'ko' THEN 'ko-KR'
+      ELSE locale_code END`)
+    await sql.query("ALTER TABLE post_translations ADD COLUMN IF NOT EXISTS faq_suggestions JSONB")
 
     const after = await sql`SELECT COUNT(*) as count FROM post_translations`
     console.log(`Rows after migration: ${after[0].count}`)
