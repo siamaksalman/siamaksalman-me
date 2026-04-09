@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef } from "react"
+import { SpiralLoader } from "@/components/spiral-loader"
 
 function stripMarkdown(md: string): string {
   return md
@@ -72,6 +73,18 @@ export function ListenButton({ content }: { content: string }) {
     }
   }
 
+  // Loading state — show spiral animation instead of the button
+  if (status === "loading") {
+    return (
+      <div className="flex flex-col items-start gap-2 mb-10 animate-fade-up">
+        <SpiralLoader size={72} />
+        <span className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground">
+          Preparing model…
+        </span>
+      </div>
+    )
+  }
+
   return (
     <div className="mb-10">
       <button
@@ -80,24 +93,16 @@ export function ListenButton({ content }: { content: string }) {
           else if (status === "confirming") setStatus("idle")
           else if (status === "playing") stop()
         }}
-        disabled={status === "loading"}
-        className="flex items-center gap-3 group disabled:opacity-50"
+        className="flex items-center gap-3 group"
         aria-label={status === "playing" ? "Stop" : "Listen to this article"}
       >
         <span className="w-9 h-9 rounded-full border border-foreground flex items-center justify-center shrink-0 group-hover:bg-foreground group-hover:text-background transition-colors">
-          {status === "loading" ? (
-            // Spinner
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" className="animate-spin">
-              <path d="M7 1 A6 6 0 0 1 13 7" strokeLinecap="round" />
-            </svg>
-          ) : status === "playing" ? (
-            // Pause bars
+          {status === "playing" ? (
             <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor">
               <rect x="0" y="0" width="3" height="12" rx="1" />
               <rect x="7" y="0" width="3" height="12" rx="1" />
             </svg>
           ) : (
-            // Play triangle
             <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor" className="translate-x-0.5">
               <path d="M0 0 L10 6 L0 12 Z" />
             </svg>
@@ -105,7 +110,7 @@ export function ListenButton({ content }: { content: string }) {
         </span>
 
         <span className="font-mono text-xs tracking-widest uppercase text-muted-foreground group-hover:text-foreground transition-colors">
-          {status === "loading" ? "Preparing…" : status === "playing" ? "Stop" : "Listen"}
+          {status === "playing" ? "Stop" : "Listen"}
         </span>
       </button>
 
