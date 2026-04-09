@@ -47,14 +47,14 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="min-h-screen lg:flex lg:h-screen lg:overflow-hidden">
+    <div className="min-h-screen">
       <JsonLdScript data={jsonLd} />
 
-      {/* ── Left sidebar ── */}
-      <aside className="lg:w-[38%] xl:w-[35%] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-border flex flex-col px-8 md:px-12 lg:px-16 py-14 lg:py-20">
-        {/* Top content */}
-        <div>
-          <h1 className="font-serif text-[3.25rem] md:text-[4.5rem] lg:text-[5rem] xl:text-[6rem] leading-[0.92] tracking-tight mb-5">
+      <div className="max-w-2xl mx-auto px-6 md:px-10">
+
+        {/* ── Hero ── */}
+        <section className="pt-20 md:pt-28 pb-14 md:pb-20">
+          <h1 className="font-serif text-[3.5rem] md:text-[5rem] lg:text-[6rem] leading-[0.92] tracking-tight mb-5">
             Siamak<br />Salman
           </h1>
 
@@ -62,7 +62,7 @@ export default async function HomePage() {
             Fractional CTO · Writer
           </p>
 
-          <p className="text-sm leading-[1.75] text-muted-foreground max-w-xs mb-10">
+          <p className="text-sm leading-[1.8] text-muted-foreground max-w-sm mb-10">
             I write about technology, leadership, and building things that actually matter.
             Systems, teams, and the ideas behind both.
           </p>
@@ -73,32 +73,10 @@ export default async function HomePage() {
           >
             Read.
           </a>
-        </div>
+        </section>
 
-        {/* Email subscription — bottom of sidebar */}
-        <div className="mt-16 lg:mt-auto pt-10 border-t border-border">
-          <p className="text-xs text-muted-foreground mb-5 leading-relaxed">
-            Get an email when there is a new article
-          </p>
-          <div className="space-y-3">
-            <input
-              type="email"
-              placeholder="your email"
-              className="w-full border-b border-border bg-transparent text-sm py-2 outline-none placeholder:text-muted-foreground/40 focus:border-foreground transition-colors"
-            />
-            <button
-              type="button"
-              className="font-mono text-[10px] tracking-widest uppercase border border-foreground px-5 py-2 hover:bg-foreground hover:text-background transition-colors"
-            >
-              Subscribe
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* ── Right posts panel ── */}
-      <main id="posts" className="lg:flex-1 lg:overflow-y-auto">
-        <div className="px-8 md:px-12 lg:px-16 py-14 lg:py-20">
+        {/* ── Posts ── */}
+        <section id="posts">
           <Suspense
             fallback={
               <div className="border-t border-border">
@@ -116,8 +94,29 @@ export default async function HomePage() {
           >
             <TranslatedPostList initialPosts={posts} />
           </Suspense>
-        </div>
-      </main>
+        </section>
+
+        {/* ── Email subscription ── */}
+        <section className="border-t border-border py-14">
+          <p className="text-xs text-muted-foreground mb-5">
+            Get an email when there is a new article
+          </p>
+          <div className="flex items-end gap-4 max-w-sm">
+            <input
+              type="email"
+              placeholder="your email"
+              className="flex-1 border-b border-border bg-transparent text-sm py-2 outline-none placeholder:text-muted-foreground/40 focus:border-foreground transition-colors"
+            />
+            <button
+              type="button"
+              className="font-mono text-[10px] tracking-widest uppercase border border-foreground px-5 py-2 hover:bg-foreground hover:text-background transition-colors shrink-0"
+            >
+              Subscribe
+            </button>
+          </div>
+        </section>
+
+      </div>
     </div>
   )
 }
