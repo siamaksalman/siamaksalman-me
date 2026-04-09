@@ -6,6 +6,29 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // Required for kokoro-js ONNX runtime in browser
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        "onnxruntime-node": false,
+        "sharp": false,
+      }
+    }
+    return config
+  },
+  // Required headers for SharedArrayBuffer (ONNX multi-threading)
+  async headers() {
+    return [
+      {
+        source: "/posts/:path*",
+        headers: [
+          { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        ],
+      },
+    ]
+  },
   async redirects() {
     // Redirect ?lang=<code> query params to locale paths
     const localeMap = {

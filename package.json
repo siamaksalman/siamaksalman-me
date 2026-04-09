@@ -53,6 +53,7 @@
     "fs": "latest",
     "input-otp": "1.4.1",
     "jose": "5.9.6",
+    "kokoro-js": "^1.2.1",
     "lucide-react": "^0.454.0",
     "next": "16.0.10",
     "next-themes": "latest",

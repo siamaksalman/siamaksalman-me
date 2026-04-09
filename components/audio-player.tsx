@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useRef } from "react"
 
-function stripMarkdown(md: string) {
+function stripMarkdown(md: string): string {
   return md
     .replace(/#{1,6}\s+/g, "")
     .replace(/\*\*(.*?)\*\*/g, "$1")
@@ -16,58 +16,122 @@ function stripMarkdown(md: string) {
     .trim()
 }
 
+// Cached across renders — model only loads once per browser session
+let ttsPromise: Promise<unknown> | null = null
+
+async function loadTTS() {
+  if (!ttsPromise) {
+    ttsPromise = (async () => {
+      const { KokoroTTS } = await import("kokoro-js")
+      return KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0", {
+        dtype: "q4", // smallest quantization — ~80 MB download
+      })
+    })()
+  }
+  return ttsPromise as Promise<{
+    generate: (text: string, opts: { voice: string }) => Promise<{ audio: Float32Array; sampling_rate: number }>
+  }>
+}
+
+type Status = "idle" | "confirming" | "loading" | "playing"
+
 export function ListenButton({ content }: { content: string }) {
-  const [playing, setPlaying] = useState(false)
-  const [supported, setSupported] = useState(false)
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null)
+  const [status, setStatus] = useState<Status>("idle")
+  const audioRef = useRef<{ source: AudioBufferSourceNode; ctx: AudioContext } | null>(null)
 
-  useEffect(() => {
-    setSupported(typeof window !== "undefined" && "speechSynthesis" in window)
-    return () => { speechSynthesis.cancel() }
-  }, [])
-
-  const toggle = () => {
-    if (playing) {
-      speechSynthesis.cancel()
-      setPlaying(false)
-      return
+  const stop = () => {
+    if (audioRef.current) {
+      try { audioRef.current.source.stop() } catch {}
+      try { audioRef.current.ctx.close() } catch {}
+      audioRef.current = null
     }
-
-    const text = stripMarkdown(content)
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.rate = 0.92
-    utterance.pitch = 1
-    utterance.onend = () => setPlaying(false)
-    utterance.onerror = () => setPlaying(false)
-    utteranceRef.current = utterance
-    speechSynthesis.cancel()
-    speechSynthesis.speak(utterance)
-    setPlaying(true)
+    setStatus("idle")
   }
 
-  if (!supported) return null
+  const generate = async () => {
+    setStatus("loading")
+    try {
+      const tts = await loadTTS()
+      const text = stripMarkdown(content)
+      const result = await tts.generate(text, { voice: "af_heart" })
+
+      const audioCtx = new AudioContext()
+      const buffer = audioCtx.createBuffer(1, result.audio.length, result.sampling_rate)
+      buffer.copyToChannel(result.audio, 0)
+
+      const source = audioCtx.createBufferSource()
+      source.buffer = buffer
+      source.connect(audioCtx.destination)
+      source.onended = () => { setStatus("idle"); audioRef.current = null }
+      source.start()
+      audioRef.current = { source, ctx: audioCtx }
+      setStatus("playing")
+    } catch (err) {
+      console.error("Kokoro TTS error:", err)
+      setStatus("idle")
+    }
+  }
 
   return (
-    <button
-      onClick={toggle}
-      className="flex items-center gap-3 mb-10 group"
-      aria-label={playing ? "Stop listening" : "Listen to this article"}
-    >
-      <span className="w-9 h-9 rounded-full border border-foreground flex items-center justify-center shrink-0 group-hover:bg-foreground group-hover:text-background transition-colors">
-        {playing ? (
-          <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor">
-            <rect x="0" y="0" width="3" height="12" rx="1" />
-            <rect x="7" y="0" width="3" height="12" rx="1" />
-          </svg>
-        ) : (
-          <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor" className="translate-x-0.5">
-            <path d="M0 0 L10 6 L0 12 Z" />
-          </svg>
-        )}
-      </span>
-      <span className="font-mono text-xs tracking-widest uppercase text-muted-foreground group-hover:text-foreground transition-colors">
-        {playing ? "Stop" : "Listen"}
-      </span>
-    </button>
+    <div className="mb-10">
+      <button
+        onClick={() => {
+          if (status === "idle") setStatus("confirming")
+          else if (status === "confirming") setStatus("idle")
+          else if (status === "playing") stop()
+        }}
+        disabled={status === "loading"}
+        className="flex items-center gap-3 group disabled:opacity-50"
+        aria-label={status === "playing" ? "Stop" : "Listen to this article"}
+      >
+        <span className="w-9 h-9 rounded-full border border-foreground flex items-center justify-center shrink-0 group-hover:bg-foreground group-hover:text-background transition-colors">
+          {status === "loading" ? (
+            // Spinner
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" className="animate-spin">
+              <path d="M7 1 A6 6 0 0 1 13 7" strokeLinecap="round" />
+            </svg>
+          ) : status === "playing" ? (
+            // Pause bars
+            <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor">
+              <rect x="0" y="0" width="3" height="12" rx="1" />
+              <rect x="7" y="0" width="3" height="12" rx="1" />
+            </svg>
+          ) : (
+            // Play triangle
+            <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor" className="translate-x-0.5">
+              <path d="M0 0 L10 6 L0 12 Z" />
+            </svg>
+          )}
+        </span>
+
+        <span className="font-mono text-xs tracking-widest uppercase text-muted-foreground group-hover:text-foreground transition-colors">
+          {status === "loading" ? "Preparing…" : status === "playing" ? "Stop" : "Listen"}
+        </span>
+      </button>
+
+      {/* Consent prompt — only shown after first click */}
+      {status === "confirming" && (
+        <div className="mt-3 ml-12 animate-fade-up">
+          <p className="text-xs text-muted-foreground mb-3 leading-relaxed max-w-xs">
+            Uses a free AI voice model (~80 MB) that runs entirely in your browser.
+            Downloaded once, then cached.
+          </p>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={generate}
+              className="font-mono text-[10px] tracking-widest uppercase border border-foreground px-4 py-1.5 hover:bg-foreground hover:text-background transition-colors"
+            >
+              Download & Listen
+            </button>
+            <button
+              onClick={() => setStatus("idle")}
+              className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
