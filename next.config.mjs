@@ -6,7 +6,11 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  // Required for kokoro-js ONNX runtime in browser
+  // Prevent heavy native packages from being bundled server-side
+  serverExternalPackages: ["onnxruntime-node", "sharp", "kokoro-js"],
+  // Satisfy Turbopack's requirement when a webpack config is also present
+  turbopack: {},
+  // Alias onnxruntime-node to false on the client (webpack path only)
   webpack: (config, { isServer }) => {
     if (!isServer) {
       config.resolve.alias = {
