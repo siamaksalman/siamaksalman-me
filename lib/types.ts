@@ -26,7 +26,7 @@ export interface UpdatePostInput {
 export interface PostTranslation {
   id: string
   post_id: string
-  language_code: string
+  locale_code: string
   title: string
   content: string
   excerpt: string
@@ -34,13 +34,14 @@ export interface PostTranslation {
   seo_title?: string
   seo_description?: string
   seo_keywords?: string[]
+  faq_suggestions?: Array<{ question: string; answer: string }>
   created_at: string
   updated_at: string
 }
 
 export interface CreateTranslationInput {
   post_id: string
-  language_code: string
+  locale_code: string
   title: string
   content: string
   excerpt?: string
@@ -48,6 +49,7 @@ export interface CreateTranslationInput {
   seo_title?: string
   seo_description?: string
   seo_keywords?: string[]
+  faq_suggestions?: Array<{ question: string; answer: string }>
 }
 
 export interface UpdateTranslationInput {
@@ -58,17 +60,21 @@ export interface UpdateTranslationInput {
   seo_title?: string
   seo_description?: string
   seo_keywords?: string[]
+  faq_suggestions?: Array<{ question: string; answer: string }>
 }
 
 export const SUPPORTED_LANGUAGES = [
-  { code: "en", name: "English" },
-  { code: "es", name: "Spanish" },
-  { code: "fr", name: "French" },
-  { code: "de", name: "German" },
-  { code: "it", name: "Italian" },
-  { code: "pt", name: "Portuguese" },
-  { code: "ar", name: "Arabic" },
-  { code: "zh", name: "Chinese" },
-  { code: "ja", name: "Japanese" },
-  { code: "ko", name: "Korean" },
+  { code: "en", locale: "en",    name: "English",   flag: "🇬🇧" },
+  { code: "es", locale: "es-ES", name: "Español",   flag: "🇪🇸" },
+  { code: "fr", locale: "fr-FR", name: "Français",  flag: "🇫🇷" },
+  { code: "de", locale: "de-DE", name: "Deutsch",   flag: "🇩🇪" },
+  { code: "it", locale: "it-IT", name: "Italiano",  flag: "🇮🇹" },
+  { code: "pt", locale: "pt-BR", name: "Português", flag: "🇧🇷" },
+  { code: "ar", locale: "ar-SA", name: "العربية",   flag: "🇸🇦" },
+  { code: "zh", locale: "zh-CN", name: "中文",      flag: "🇨🇳" },
+  { code: "ja", locale: "ja-JP", name: "日本語",    flag: "🇯🇵" },
+  { code: "ko", locale: "ko-KR", name: "한국어",    flag: "🇰🇷" },
 ] as const
+
+export type LocaleCode = (typeof SUPPORTED_LANGUAGES)[number]["locale"]
+export type LangCode = (typeof SUPPORTED_LANGUAGES)[number]["code"]

@@ -6,20 +6,40 @@ const sql = neon(process.env.DATABASE_URL!)
 
 export async function POST(request: NextRequest) {
   try {
-    console.log("[v0] Running admin user setup...")
+    const body = await request.json()
+    const { recoveryQuestion, recoveryAnswer } = body
 
-    // Delete existing admin user if exists
-    await sql`DELETE FROM admin_users WHERE username = 'admin'`
-    console.log("[v0] Deleted existing admin user")
+    if (!recoveryQuestion?.trim() || !recoveryAnswer?.trim()) {
+      return NextResponse.json(
+        { error: "Recovery question and answer are required" },
+        { status: 400 },
+      )
+    }
 
-    // Hash the default password
-    const passwordHash = await hashPassword("admin123")
-    console.log("[v0] Generated password hash")
+    const existing = await sql`SELECT id, setup_locked FROM admin_users WHERE username = 'admin' LIMIT 1`
 
-    // Insert new admin user
+    if (existing.length > 0) {
+      if (existing[0].setup_locked) {
+        return NextResponse.json(
+          { error: "Setup is locked. Admin credentials have been customized." },
+          { status: 403 },
+        )
+      }
+      return NextResponse.json(
+        { error: "Admin already exists. Use settings to change credentials." },
+        { status: 409 },
+      )
+    }
+
+    const normalizedAnswer = recoveryAnswer.toLowerCase().trim()
+    const [passwordHash, recoveryAnswerHash] = await Promise.all([
+      hashPassword("admin123"),
+      hashPassword(normalizedAnswer),
+    ])
+
     const result = await sql`
-      INSERT INTO admin_users (username, password_hash) 
-      VALUES ('admin', ${passwordHash})
+      INSERT INTO admin_users (username, password_hash, setup_locked, recovery_question, recovery_answer_hash)
+      VALUES ('admin', ${passwordHash}, false, ${recoveryQuestion.trim()}, ${recoveryAnswerHash})
       RETURNING id, username, created_at
     `
 

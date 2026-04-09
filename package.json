@@ -6,7 +6,9 @@
     "build": "next build",
     "dev": "next dev",
     "lint": "eslint .",
-    "start": "next start"
+    "start": "next start",
+    "migrate:security": "node --experimental-vm-modules scripts/migrate-admin-security.js",
+    "migrate:seo": "node --experimental-vm-modules scripts/migrate-seo-geo.js"
   },
   "dependencies": {
     "@google/generative-ai": "0.24.1",

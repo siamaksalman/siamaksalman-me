@@ -19,12 +19,21 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash)
 }
 
+export async function getAdminUser(username: string): Promise<{ id: string; username: string; password_hash: string } | null> {
+  const users = await sql`
+    SELECT id, username, password_hash
+    FROM admin_users
+    WHERE username = ${username}
+  `
+  return users.length > 0 ? (users[0] as { id: string; username: string; password_hash: string }) : null
+}
+
 export async function authenticateUser(username: string, password: string): Promise<AdminUser | null> {
   console.log("[v0] Attempting authentication for username:", username)
 
   const users = await sql`
-    SELECT id, username, password_hash 
-    FROM admin_users 
+    SELECT id, username, password_hash
+    FROM admin_users
     WHERE username = ${username}
   `
 
@@ -92,9 +101,10 @@ export async function updateAdminCredentials(
     const passwordHash = await hashPassword(newPassword)
 
     await sql`
-      UPDATE admin_users 
-      SET username = ${newUsername}, 
+      UPDATE admin_users
+      SET username = ${newUsername},
           password_hash = ${passwordHash},
+          setup_locked = true,
           updated_at = CURRENT_TIMESTAMP
       WHERE username = ${currentUsername}
     `
@@ -103,4 +113,45 @@ export async function updateAdminCredentials(
   } catch {
     return false
   }
+}
+
+export async function verifyRecoveryAnswer(answer: string): Promise<{ valid: boolean; user: AdminUser } | null> {
+  const users = await sql`
+    SELECT id, username, recovery_answer_hash
+    FROM admin_users
+    LIMIT 1
+  `
+  if (users.length === 0 || !users[0].recovery_answer_hash) return null
+
+  const normalized = answer.toLowerCase().trim()
+  const valid = await verifyPassword(normalized, users[0].recovery_answer_hash as string)
+  return { valid, user: { id: users[0].id, username: users[0].username } }
+}
+
+export async function getRecoveryQuestion(): Promise<string | null> {
+  const users = await sql`
+    SELECT recovery_question FROM admin_users LIMIT 1
+  `
+  return users.length > 0 ? (users[0].recovery_question as string | null) : null
+}
+
+export async function setRecoveryCredentials(
+  userId: string,
+  question: string,
+  answerHash: string,
+): Promise<void> {
+  await sql`
+    UPDATE admin_users
+    SET recovery_question = ${question},
+        recovery_answer_hash = ${answerHash}
+    WHERE id = ${userId}
+  `
+}
+
+export async function getAdminStatus(): Promise<{ setupLocked: boolean } | null> {
+  const users = await sql`
+    SELECT setup_locked FROM admin_users LIMIT 1
+  `
+  if (users.length === 0) return null
+  return { setupLocked: users[0].setup_locked as boolean }
 }

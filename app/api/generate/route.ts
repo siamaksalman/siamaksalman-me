@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai"
 import { NextResponse } from "next/server"
+import { SEO_AEO_SYSTEM_INSTRUCTION } from "@/lib/seo"
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || "")
 
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
 
     console.log("[v0] Calling Google Gemini API with gemini-pro model...")
 
-    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" })
+    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview", systemInstruction: SEO_AEO_SYSTEM_INSTRUCTION })
     const result = await model.generateContent(`${systemPrompt}\n\n${prompt}`)
     const text = result.response.text()
 

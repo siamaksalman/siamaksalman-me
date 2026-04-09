@@ -1,75 +1,24 @@
-"use client"
-
-import { useState, useEffect } from "react"
-import { useSearchParams } from "next/navigation"
 import ReactMarkdown from "react-markdown"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Languages } from "lucide-react"
+import type { Post, PostTranslation } from "@/lib/types"
 
 interface TranslatedPostContentProps {
-  post: {
-    id: number
-    title: string
-    content: string
-    excerpt: string
-    created_at: string
-    updated_at: string | null
-  }
+  post: Post
+  // null = render English; defined = render translated content
+  translation: PostTranslation | null
 }
 
-export function TranslatedPostContent({ post }: TranslatedPostContentProps) {
-  const searchParams = useSearchParams()
-  const currentLang = searchParams.get("lang") || "en"
-
-  const [translation, setTranslation] = useState<any>(null)
-  const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    if (currentLang === "en") {
-      setTranslation(null)
-      return
-    }
-
-    const fetchTranslation = async () => {
-      setLoading(true)
-      try {
-        const res = await fetch(`/api/posts/${post.id}/translations/${currentLang}`)
-
-        if (!res.ok) {
-          if (res.status === 404) {
-            console.log("[v0] Translation not found for", currentLang)
-          } else {
-            console.error("[v0] Error response:", res.status, res.statusText)
-          }
-          setTranslation(null)
-          return
-        }
-
-        const contentType = res.headers.get("content-type")
-        if (!contentType || !contentType.includes("application/json")) {
-          console.error("[v0] Invalid response type:", contentType)
-          setTranslation(null)
-          return
-        }
-
-        const data = await res.json()
-        setTranslation(data)
-      } catch (error) {
-        console.error("[v0] Error fetching translation:", error)
-        setTranslation(null)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchTranslation()
-  }, [currentLang, post.id])
-
+// Server component — no "use client", no useEffect, no client-side fetch.
+// Translations are fetched server-side by the parent page and passed as props,
+// making translated content crawlable by search engines.
+export function TranslatedPostContent({ post, translation }: TranslatedPostContentProps) {
   const displayTitle = translation?.title || post.title
   const displayContent = translation?.content || post.content
   const displayDate = translation?.created_at || post.created_at
+  const isTranslated = translation !== null
 
   return (
     <article>
@@ -77,38 +26,29 @@ export function TranslatedPostContent({ post }: TranslatedPostContentProps) {
         <CardHeader>
           <div className="flex items-start justify-between gap-4">
             <CardTitle className="text-4xl text-balance">{displayTitle}</CardTitle>
-            {currentLang !== "en" && !loading && !translation && (
-              <Badge variant="secondary" className="shrink-0">
-                Original
-              </Badge>
-            )}
-            {currentLang !== "en" && translation && (
+            {isTranslated && (
               <Badge variant="default" className="shrink-0 gap-1">
                 <Languages className="h-3 w-3" />
                 Translated
               </Badge>
             )}
           </div>
-          <p className="text-muted-foreground mt-4">Published on {new Date(displayDate).toLocaleDateString()}</p>
+          <p className="text-muted-foreground mt-4">
+            Published on {new Date(displayDate).toLocaleDateString()}
+          </p>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="py-8 text-center text-muted-foreground">Loading translation...</div>
-          ) : (
-            <>
-              {currentLang !== "en" && !translation && (
-                <Alert className="mb-6">
-                  <Languages className="h-4 w-4" />
-                  <AlertDescription>
-                    Translation not available for this language. Showing original content.
-                  </AlertDescription>
-                </Alert>
-              )}
-              <div className="prose prose-neutral dark:prose-invert max-w-none">
-                <ReactMarkdown>{displayContent}</ReactMarkdown>
-              </div>
-            </>
+          {!isTranslated && (
+            <Alert className="mb-6">
+              <Languages className="h-4 w-4" />
+              <AlertDescription>
+                Translation not available for this language. Showing original content.
+              </AlertDescription>
+            </Alert>
           )}
+          <div className="prose prose-neutral dark:prose-invert max-w-none">
+            <ReactMarkdown>{displayContent}</ReactMarkdown>
+          </div>
         </CardContent>
       </Card>
     </article>

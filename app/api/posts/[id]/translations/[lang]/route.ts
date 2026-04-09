@@ -1,13 +1,13 @@
 import { sql } from "@/lib/db"
 import { NextResponse } from "next/server"
 
-export async function GET(request: Request, { params }: { params: { id: string; lang: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string; lang: string }> }) {
   try {
-    const { id, lang } = params
+    const { id, lang } = await params
 
     const [translation] = await sql`
-      SELECT * FROM post_translations 
-      WHERE post_id = ${id} AND language_code = ${lang}
+      SELECT * FROM post_translations
+      WHERE post_id = ${id} AND locale_code = ${lang}
     `
 
     if (!translation) {
@@ -21,12 +21,13 @@ export async function GET(request: Request, { params }: { params: { id: string; 
   }
 }
 
-export async function DELETE(request: Request, { params }: { params: { id: string; lang: string } }) {
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string; lang: string }> }) {
   try {
-    const { id, lang } = params
+    const { id, lang } = await params
+
     const [translation] = await sql`
-      DELETE FROM post_translations 
-      WHERE post_id = ${id} AND language_code = ${lang}
+      DELETE FROM post_translations
+      WHERE post_id = ${id} AND locale_code = ${lang}
       RETURNING *
     `
 

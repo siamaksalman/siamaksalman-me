@@ -5,9 +5,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const { id } = await params
     const translations = await sql`
-      SELECT * FROM post_translations 
+      SELECT * FROM post_translations
       WHERE post_id = ${id}
-      ORDER BY language_code
+      ORDER BY locale_code
     `
     return NextResponse.json(translations)
   } catch (error) {
@@ -20,18 +20,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const { id } = await params
     const body = await request.json()
-    const { language_code, title, content, excerpt, slug, seo_title, seo_description, seo_keywords } = body
+    const { locale_code, title, content, excerpt, slug, seo_title, seo_description, seo_keywords, faq_suggestions } = body
 
-    if (!language_code || !title || !content) {
-      return NextResponse.json({ error: "Language code, title, and content are required" }, { status: 400 })
+    if (!locale_code || !title || !content) {
+      return NextResponse.json({ error: "Locale code, title, and content are required" }, { status: 400 })
     }
 
     const [translation] = await sql`
-      INSERT INTO post_translations 
-        (post_id, language_code, title, content, excerpt, slug, seo_title, seo_description, seo_keywords)
-      VALUES 
-        (${id}, ${language_code}, ${title}, ${content}, ${excerpt || ""}, ${slug}, ${seo_title || null}, ${seo_description || null}, ${seo_keywords || null})
-      ON CONFLICT (post_id, language_code) 
+      INSERT INTO post_translations
+        (post_id, locale_code, title, content, excerpt, slug, seo_title, seo_description, seo_keywords, faq_suggestions)
+      VALUES
+        (${id}, ${locale_code}, ${title}, ${content}, ${excerpt || ""}, ${slug}, ${seo_title || null}, ${seo_description || null}, ${seo_keywords || null}, ${faq_suggestions ? JSON.stringify(faq_suggestions) : null})
+      ON CONFLICT (post_id, locale_code)
       DO UPDATE SET
         title = ${title},
         content = ${content},
@@ -40,6 +40,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         seo_title = ${seo_title || null},
         seo_description = ${seo_description || null},
         seo_keywords = ${seo_keywords || null},
+        faq_suggestions = ${faq_suggestions ? JSON.stringify(faq_suggestions) : null},
         updated_at = NOW()
       RETURNING *
     `
