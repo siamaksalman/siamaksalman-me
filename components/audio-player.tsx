@@ -23,6 +23,9 @@ let ttsPromise: Promise<unknown> | null = null
 async function loadTTS() {
   if (!ttsPromise) {
     ttsPromise = (async () => {
+      // Point to hf-mirror.com — public HuggingFace mirror, no auth required
+      const { env } = await import("@huggingface/transformers")
+      env.remoteHost = "https://hf-mirror.com/"
       const { KokoroTTS } = await import("kokoro-js")
       return KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0", {
         dtype: "q4", // smallest quantization — ~80 MB download

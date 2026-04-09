@@ -50,7 +50,7 @@ export default async function HomePage() {
     <div className="min-h-screen">
       <JsonLdScript data={jsonLd} />
 
-      <div className="max-w-2xl mx-auto px-6 md:px-10">
+      <div className="max-w-4xl mx-auto px-6 md:px-10">
 
         {/* ── Hero ── */}
         <section className="pt-20 md:pt-28 pb-14 md:pb-20">
