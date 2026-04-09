@@ -96,7 +96,7 @@ export default async function HomePage() {
         {/* ── Email subscription ── */}
         <section className="border-t border-border py-12">
           <p className="text-xs text-muted-foreground mb-4">Get an email when there is a new article</p>
-          <form className="flex items-end gap-4" onSubmit={(e) => e.preventDefault()}>
+          <form className="flex items-end gap-4" action="#">
             <div className="flex-1">
               <input
                 type="email"
