@@ -1,1 +1,19 @@
+# Build output
+.next/
+out/
+
+# Dependencies
+node_modules/
+
+# Vercel
+.vercel
+
+# GitNexus
 .gitnexus
+
+# Env files
+.env*.local
+.env.local
+
+# OS
+.DS_Store

@@ -7,10 +7,15 @@ import "./globals.css"
 import { StackProvider, StackTheme } from "@stackframe/stack"
 import { stackServerApp } from "@/lib/stack"
 
-import { Geist_Mono as V0_Font_Geist_Mono } from 'next/font/google'
+import { Geist_Mono as V0_Font_Geist_Mono, Playfair_Display } from 'next/font/google'
 
-// Initialize fonts
 const _geistMono = V0_Font_Geist_Mono({ subsets: ['latin'], weight: ["100","200","300","400","500","600","700","800","900"] })
+const _playfair = Playfair_Display({
+  subsets: ['latin'],
+  weight: ["400", "500", "600", "700", "800", "900"],
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+})
 
 export const metadata: Metadata = {
   title: {
@@ -77,7 +82,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={_playfair.variable}>
       <body className={`font-sans antialiased ${_geistMono.className}`}>
         <StackProvider app={stackServerApp}>
           <StackTheme>{children}</StackTheme>

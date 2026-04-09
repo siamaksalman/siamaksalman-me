@@ -118,25 +118,31 @@ export default async function LocalePostPage({ params }: PageProps) {
     <div className="min-h-screen">
       <JsonLdScript jsonLd={jsonLdString} />
 
-      <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="max-w-4xl mx-auto px-8 py-6">
-          <div className="flex items-center justify-between">
+      <header className="border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="max-w-5xl mx-auto px-8 py-5 flex items-center justify-between">
+          <div className="flex items-center gap-5">
+            <Link href="/" className="font-serif text-xl font-black italic text-gold tracking-tight hover:opacity-80 transition-opacity">
+              SB
+            </Link>
+            <div className="h-4 w-px bg-border" />
             <Link
               href="/"
-              className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-2 font-mono text-[10px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors"
             >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to all posts
+              <ArrowLeft className="h-3 w-3" />
+              All posts
             </Link>
-            <Suspense fallback={<div className="h-9 w-32 bg-muted animate-pulse rounded-md" />}>
-              <LanguageSelector postSlug={slug} />
-            </Suspense>
           </div>
+          <Suspense fallback={<div className="h-8 w-28 bg-muted animate-pulse" />}>
+            <LanguageSelector postSlug={slug} />
+          </Suspense>
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-8 py-12">
-        <TranslatedPostContent post={post} translation={translation as PostTranslation | null} />
+      <main className="max-w-5xl mx-auto px-8 py-14">
+        <div className="max-w-[68ch]">
+          <TranslatedPostContent post={post} translation={translation as PostTranslation | null} />
+        </div>
       </main>
     </div>
   )
