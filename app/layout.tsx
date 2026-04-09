@@ -7,14 +7,20 @@ import "./globals.css"
 import { StackProvider, StackTheme } from "@stackframe/stack"
 import { stackServerApp } from "@/lib/stack"
 
-import { Geist_Mono as V0_Font_Geist_Mono, DM_Serif_Display } from 'next/font/google'
+import { Geist_Mono as V0_Font_Geist_Mono, DM_Serif_Display, Source_Serif_4 } from 'next/font/google'
 
-const _geistMono = V0_Font_Geist_Mono({ subsets: ['latin'], weight: ["100","200","300","400","500","600","700","800","900"] })
+const _geistMono = V0_Font_Geist_Mono({ subsets: ['latin'], weight: ["400","500","700"], variable: '--font-mono-var' })
 const _dmSerif = DM_Serif_Display({
   subsets: ['latin'],
   weight: ['400'],
   style: ['normal', 'italic'],
   variable: '--font-display',
+})
+const _sourceSerif = Source_Serif_4({
+  subsets: ['latin'],
+  weight: ['400', '600'],
+  style: ['normal', 'italic'],
+  variable: '--font-body',
 })
 
 export const metadata: Metadata = {
@@ -82,8 +88,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={_dmSerif.variable}>
-      <body className={`font-sans antialiased ${_geistMono.className}`}>
+    <html lang="en" className={`${_dmSerif.variable} ${_sourceSerif.variable} ${_geistMono.variable}`}>
+      <body className="font-sans antialiased">
         <StackProvider app={stackServerApp}>
           <StackTheme>{children}</StackTheme>
         </StackProvider>

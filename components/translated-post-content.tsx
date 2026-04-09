@@ -56,18 +56,20 @@ export function TranslatedPostContent({ post, translation, url }: TranslatedPost
       <div className="editorial-prose">
         <div className="prose prose-neutral dark:prose-invert max-w-none
           prose-headings:font-serif prose-headings:font-normal prose-headings:tracking-tight
-          prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl
-          prose-p:text-[0.95rem] prose-p:leading-[1.85]
-          prose-a:text-gold prose-a:no-underline hover:prose-a:underline
-          prose-blockquote:border-l-gold prose-blockquote:font-serif prose-blockquote:italic
-          prose-code:font-mono prose-code:text-xs prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5
-          prose-pre:bg-muted prose-pre:border prose-pre:border-border
-          prose-hr:border-border">
+          prose-h2:text-2xl prose-h3:text-xl prose-h4:text-lg
+          prose-blockquote:border-l-gold prose-blockquote:font-serif prose-blockquote:not-italic
+          prose-code:font-mono prose-code:text-[0.82em] prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-sm
+          prose-pre:bg-muted prose-pre:border prose-pre:border-border prose-pre:rounded-none
+          prose-hr:border-border prose-img:rounded-none">
           <ReactMarkdown>{displayContent}</ReactMarkdown>
         </div>
       </div>
 
       <ShareButtons url={url} title={displayTitle} />
+    </article>
+  )
+}
+={url} title={displayTitle} />
     </article>
   )
 }
