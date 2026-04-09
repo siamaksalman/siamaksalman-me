@@ -99,7 +99,7 @@ export default async function PostPage({ params }: PageProps) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
 
       <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <div className="max-w-lg mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-4xl mx-auto px-6 md:px-10 py-4 flex items-center justify-between">
           <Link href="/" className="font-serif text-sm italic text-foreground hover:text-gold transition-colors">
             Siamak Salman
           </Link>
@@ -119,7 +119,7 @@ export default async function PostPage({ params }: PageProps) {
             >
               →
             </Link>
-            <div className="ml-2">
+            <div className="ml-3">
               <Suspense fallback={<div className="h-6 w-20 bg-muted animate-pulse" />}>
                 <LanguageSelector postSlug={slug} />
               </Suspense>
@@ -128,7 +128,7 @@ export default async function PostPage({ params }: PageProps) {
         </div>
       </header>
 
-      <main className="max-w-lg mx-auto px-6 py-12">
+      <main className="max-w-2xl mx-auto px-6 md:px-10 py-12 md:py-16">
         <TranslatedPostContent post={post} translation={null} url={postUrl} />
       </main>
     </div>

@@ -47,33 +47,58 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen lg:flex lg:h-screen lg:overflow-hidden">
       <JsonLdScript data={jsonLd} />
 
-      <div className="max-w-lg mx-auto px-6">
-        {/* ── Hero ── */}
-        <section className="pt-16 pb-10">
-          <h1 className="font-serif text-[3.5rem] md:text-[4.5rem] leading-[1] tracking-tight mb-4">
+      {/* ── Left sidebar ── */}
+      <aside className="lg:w-[38%] xl:w-[35%] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-border flex flex-col px-8 md:px-12 lg:px-16 py-14 lg:py-20">
+        {/* Top content */}
+        <div>
+          <h1 className="font-serif text-[3.25rem] md:text-[4.5rem] lg:text-[5rem] xl:text-[6rem] leading-[0.92] tracking-tight mb-5">
             Siamak<br />Salman
           </h1>
 
-          <p className="text-xs text-muted-foreground mb-6">Fractional CTO · Writer</p>
+          <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-6">
+            Fractional CTO · Writer
+          </p>
 
-          <p className="text-sm leading-relaxed text-muted-foreground max-w-xs mb-10">
+          <p className="text-sm leading-[1.75] text-muted-foreground max-w-xs mb-10">
             I write about technology, leadership, and building things that actually matter.
             Systems, teams, and the ideas behind both.
           </p>
 
           <a
             href="#posts"
-            className="inline-block border border-foreground px-6 py-2 font-serif text-base italic hover:bg-foreground hover:text-background transition-colors"
+            className="inline-block border border-foreground px-7 py-2.5 font-serif text-lg italic hover:bg-foreground hover:text-background transition-colors"
           >
             Read.
           </a>
-        </section>
+        </div>
 
-        {/* ── Post list ── */}
-        <section id="posts" className="pb-16">
+        {/* Email subscription — bottom of sidebar */}
+        <div className="mt-16 lg:mt-auto pt-10 border-t border-border">
+          <p className="text-xs text-muted-foreground mb-5 leading-relaxed">
+            Get an email when there is a new article
+          </p>
+          <div className="space-y-3">
+            <input
+              type="email"
+              placeholder="your email"
+              className="w-full border-b border-border bg-transparent text-sm py-2 outline-none placeholder:text-muted-foreground/40 focus:border-foreground transition-colors"
+            />
+            <button
+              type="button"
+              className="font-mono text-[10px] tracking-widest uppercase border border-foreground px-5 py-2 hover:bg-foreground hover:text-background transition-colors"
+            >
+              Subscribe
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* ── Right posts panel ── */}
+      <main id="posts" className="lg:flex-1 lg:overflow-y-auto">
+        <div className="px-8 md:px-12 lg:px-16 py-14 lg:py-20">
           <Suspense
             fallback={
               <div className="border-t border-border">
@@ -81,7 +106,7 @@ export default async function HomePage() {
                   <div key={i} className="border-b border-border py-8 space-y-3">
                     <div className="h-24 bg-muted animate-pulse" />
                     <div className="h-5 bg-muted animate-pulse w-3/4" />
-                    <div className="h-3 bg-muted animate-pulse w-24" />
+                    <div className="h-3 bg-muted animate-pulse w-32" />
                     <div className="h-3 bg-muted animate-pulse w-full" />
                     <div className="h-3 bg-muted animate-pulse w-2/3" />
                   </div>
@@ -91,28 +116,8 @@ export default async function HomePage() {
           >
             <TranslatedPostList initialPosts={posts} />
           </Suspense>
-        </section>
-
-        {/* ── Email subscription ── */}
-        <section className="border-t border-border py-12">
-          <p className="text-xs text-muted-foreground mb-4">Get an email when there is a new article</p>
-          <form className="flex items-end gap-4" action="#">
-            <div className="flex-1">
-              <input
-                type="email"
-                placeholder="your email"
-                className="w-full border-b border-border bg-transparent text-sm py-2 outline-none placeholder:text-muted-foreground/50 focus:border-foreground transition-colors"
-              />
-            </div>
-            <button
-              type="submit"
-              className="font-mono text-[10px] tracking-widest uppercase border border-foreground px-4 py-2 hover:bg-foreground hover:text-background transition-colors shrink-0"
-            >
-              Subscribe
-            </button>
-          </form>
-        </section>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }

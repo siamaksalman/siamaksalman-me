@@ -59,7 +59,7 @@ const ILLUSTRATIONS = [
 
 export function PostIllustration({ index }: { index: number }) {
   return (
-    <div className="w-full h-24 text-foreground/20 mb-4">
+    <div className="h-24 w-full max-w-sm text-foreground/20 mb-4">
       {ILLUSTRATIONS[index % ILLUSTRATIONS.length]}
     </div>
   )
