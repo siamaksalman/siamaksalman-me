@@ -29,7 +29,7 @@ export function TranslatedPostContent({ post, translation, url }: TranslatedPost
 
   return (
     <article className="animate-fade-up">
-      <ListenButton />
+      <ListenButton content={displayContent} />
 
       <h1 className="font-serif text-3xl md:text-4xl lg:text-[2.6rem] font-normal leading-[1.15] tracking-tight text-balance mb-4">
         {displayTitle}
