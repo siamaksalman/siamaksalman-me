@@ -25,30 +25,37 @@ const _sourceSerif = Source_Serif_4({
 
 export const metadata: Metadata = {
   title: {
-    default: "My Blog by Siamak Salman",
-    template: "%s | My Blog by Siamak Salman",
+    default: "Siamak Salman — Fractional CTO & Writer",
+    template: "%s | Siamak Salman",
   },
-  description: "Personal blog featuring insights on technology, innovation, and more by Siamak Salman.",
-  keywords: ["blog", "Siamak Salman", "technology", "innovation", "insights"],
+  description:
+    "Siamak Salman is a Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and building things that matter.",
+  keywords: [
+    "Fractional CTO",
+    "Technical Leadership",
+    "Siamak Salman",
+    "Technology Strategy",
+    "Engineering Leadership",
+    "Software Architecture",
+  ],
   authors: [{ name: "Siamak Salman" }],
   creator: "Siamak Salman",
   publisher: "Siamak Salman",
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"),
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     locale: "en_US",
     url: "/",
-    title: "My Blog by Siamak Salman",
-    description: "Personal blog featuring insights on technology, innovation, and more",
-    siteName: "My Blog by Siamak Salman",
+    title: "Siamak Salman — Fractional CTO & Writer",
+    description:
+      "Strategic technology leadership for growing businesses. Writing on technology, leadership, and building things that matter.",
+    siteName: "Siamak Salman",
   },
   twitter: {
     card: "summary_large_image",
-    title: "My Blog by Siamak Salman",
-    description: "Personal blog featuring insights on technology, innovation, and more",
+    title: "Siamak Salman — Fractional CTO & Writer",
+    description:
+      "Strategic technology leadership for growing businesses.",
     creator: "@siamaksalman",
   },
   robots: {

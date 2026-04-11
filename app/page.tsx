@@ -1,26 +1,137 @@
+import Image from "next/image"
 import { sql } from "@/lib/db"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { TranslatedPostList } from "@/components/translated-post-list"
-import { serializeJsonLd } from "@/lib/seo"
+import {
+  serializeJsonLd,
+  buildGraphJsonLd,
+  buildWebSiteSchema,
+  buildFaqSchema,
+} from "@/lib/seo"
+
+// ─── Metadata ───────────────────────────────────────────────────────────────
 
 export const metadata: Metadata = {
-  title: "Home",
-  description: "Insights on technology, leadership, and building things that matter — by Siamak Salman.",
+  title: "Siamak Salman — Fractional CTO & Technical Leadership",
+  description:
+    "Siamak Salman is a Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and building things that matter.",
+  keywords: [
+    "Fractional CTO",
+    "Technical Leadership",
+    "Siamak Salman",
+    "Technology Strategy",
+    "Engineering Leadership",
+    "Software Architecture",
+    "Startup CTO",
+    "Digital Transformation",
+  ],
+  authors: [{ name: "Siamak Salman" }],
+  creator: "Siamak Salman",
   openGraph: {
-    title: "Siamak Salman",
-    description: "Writing on technology, leadership, and building things that matter.",
+    type: "profile",
+    title: "Siamak Salman — Fractional CTO & Technical Leadership",
+    description:
+      "Strategic technology leadership for growing businesses. Writing on technology, leadership, and building things that matter.",
+    firstName: "Siamak",
+    lastName: "Salman",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Siamak Salman — Fractional CTO & Writer",
+    description:
+      "Strategic technology leadership for growing businesses.",
+    creator: "@siamaksalman",
+  },
+  alternates: { canonical: "/" },
 }
 
 export const revalidate = 0
 export const dynamic = "force-dynamic"
 
+// ─── Services ────────────────────────────────────────────────────────────────
+
+const SERVICES = [
+  {
+    step: "01",
+    title: "Strategic Planning & Vision",
+    description:
+      "Define your technology roadmap aligned with business goals. Create a clear technical vision that drives growth and innovation.",
+  },
+  {
+    step: "02",
+    title: "Technology Assessment",
+    description:
+      "Evaluate your current tech stack and identify opportunities for optimization. Get actionable insights to improve efficiency and reduce costs.",
+  },
+  {
+    step: "03",
+    title: "Team Leadership & Management",
+    description:
+      "Build and mentor high-performing engineering teams. Guidance on hiring, processes, and culture to maximize productivity.",
+  },
+  {
+    step: "04",
+    title: "Architecture & Analysis",
+    description:
+      "Design scalable systems and review technical decisions. Ensure your architecture supports current needs and future growth.",
+  },
+  {
+    step: "05",
+    title: "Growth & Scalability",
+    description:
+      "Implement strategies to scale your technology and team. Prepare your infrastructure for rapid growth and increased demand.",
+  },
+  {
+    step: "06",
+    title: "Innovation & Transformation",
+    description:
+      "Drive digital transformation and adopt emerging technologies. Stay competitive with modern tools and methodologies.",
+  },
+]
+
+// ─── FAQ content (AEO: targets featured snippets & AI answers) ───────────────
+
+const FAQ_PAIRS = [
+  {
+    question: "What is a Fractional CTO?",
+    answer:
+      "A Fractional CTO provides experienced technology leadership on a part-time or contract basis. They help growing businesses define their tech strategy, build engineering teams, and make critical architectural decisions — without the cost of a full-time executive.",
+  },
+  {
+    question: "What services does Siamak Salman offer as a Fractional CTO?",
+    answer:
+      "Siamak Salman offers strategic technology planning and roadmapping, tech stack assessment and optimization, engineering team leadership and mentoring, system architecture design, scalability planning, and digital transformation guidance.",
+  },
+  {
+    question: "Who is Siamak Salman?",
+    answer:
+      "Siamak Salman is a Fractional CTO and writer who provides strategic technology leadership for growing businesses. He writes about technology, software architecture, engineering leadership, and building things that matter.",
+  },
+  {
+    question: "How can a Fractional CTO help a growing startup?",
+    answer:
+      "A Fractional CTO helps startups by defining a scalable technical roadmap, evaluating the current technology stack, hiring and mentoring engineers, designing resilient system architectures, and guiding the transition from early-stage to growth-stage engineering.",
+  },
+]
+
+// ─── JSON-LD helper ──────────────────────────────────────────────────────────
+
 function JsonLdScript({ data }: { data: object }) {
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }} />
+  // serializeJsonLd escapes <, >, & — safe against </script> injection
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
+    />
+  )
 }
 
+// ─── Page ────────────────────────────────────────────────────────────────────
+
 export default async function HomePage() {
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
+
   const posts = await sql`
     SELECT id, title, slug, excerpt, content, created_at, published
     FROM posts
@@ -28,95 +139,302 @@ export default async function HomePage() {
     ORDER BY created_at DESC
   `
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Blog",
-    name: "Siamak Salman",
-    description: "Writing on technology, leadership, and building things that matter.",
-    url: process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000",
-    author: { "@type": "Person", name: "Siamak Salman" },
-    blogPost: posts.map((post) => ({
-      "@type": "BlogPosting",
-      headline: post.title,
-      description: post.excerpt,
-      url: `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/posts/${post.slug}`,
-      datePublished: post.created_at,
-      dateModified: post.updated_at || post.created_at,
-      author: { "@type": "Person", name: "Siamak Salman" },
-    })),
-  }
+  const jsonLd = buildGraphJsonLd([
+    buildWebSiteSchema(baseUrl),
+    {
+      "@type": "Person",
+      "@id": `${baseUrl}/#person`,
+      name: "Siamak Salman",
+      jobTitle: "Fractional CTO",
+      description:
+        "Fractional CTO providing strategic technology leadership for growing businesses.",
+      url: baseUrl,
+      image: `${baseUrl}/placeholder-user.jpg`,
+      sameAs: [
+        "https://siamaksalman.me",
+        "https://twitter.com/siamaksalman",
+        "https://linkedin.com/in/siamaksalman",
+        "https://cal.com/siamak-salman/15min",
+      ],
+      knowsAbout: [
+        "Technology Strategy",
+        "Software Architecture",
+        "Engineering Leadership",
+        "Digital Transformation",
+        "Team Building",
+        "Startup Scaling",
+      ],
+    },
+    {
+      "@type": "ProfessionalService",
+      "@id": `${baseUrl}/#services`,
+      name: "Siamak Salman — Fractional CTO Services",
+      description:
+        "Strategic technology leadership, architecture design, and engineering team management for growing businesses.",
+      provider: { "@id": `${baseUrl}/#person` },
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "Fractional CTO Services",
+        itemListElement: SERVICES.map((s, i) => ({
+          "@type": "Offer",
+          position: i + 1,
+          name: s.title,
+          description: s.description,
+        })),
+      },
+    },
+    {
+      "@type": "Blog",
+      "@id": `${baseUrl}/#blog`,
+      name: "Siamak Salman — Writing",
+      description:
+        "Writing on technology, leadership, and building things that matter.",
+      url: `${baseUrl}/#posts`,
+      author: { "@id": `${baseUrl}/#person` },
+      blogPost: posts.map((post: any) => ({
+        "@type": "BlogPosting",
+        headline: post.title,
+        description: post.excerpt,
+        url: `${baseUrl}/posts/${post.slug}`,
+        datePublished: post.created_at,
+        dateModified: post.updated_at || post.created_at,
+        author: { "@id": `${baseUrl}/#person` },
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": `${baseUrl}/posts/${post.slug}`,
+        },
+      })),
+    },
+    buildFaqSchema(FAQ_PAIRS),
+  ])
 
   return (
-    <div className="min-h-screen">
+    <>
       <JsonLdScript data={jsonLd} />
 
-      <div className="max-w-4xl mx-auto px-6 md:px-10">
+      <main className="min-h-screen">
+        <div className="max-w-4xl mx-auto px-6 md:px-10">
 
-        {/* ── Hero ── */}
-        <section className="pt-20 md:pt-28 pb-14 md:pb-20">
-          <h1 className="font-serif text-[3.5rem] md:text-[5rem] lg:text-[6rem] leading-[0.92] tracking-tight mb-5">
-            Siamak<br />Salman
-          </h1>
-
-          <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-6">
-            Fractional CTO · Writer
-          </p>
-
-          <p className="text-sm leading-[1.8] text-muted-foreground max-w-sm mb-10">
-            I write about technology, leadership, and building things that actually matter.
-            Systems, teams, and the ideas behind both.
-          </p>
-
-          <a
-            href="#posts"
-            className="inline-block border border-foreground px-7 py-2.5 font-serif text-lg italic hover:bg-foreground hover:text-background transition-colors"
-          >
-            Read.
-          </a>
-        </section>
-
-        {/* ── Posts ── */}
-        <section id="posts">
-          <Suspense
-            fallback={
-              <div className="border-t border-border">
-                {Array(3).fill(0).map((_, i) => (
-                  <div key={i} className="border-b border-border py-8 space-y-3">
-                    <div className="h-24 bg-muted animate-pulse" />
-                    <div className="h-5 bg-muted animate-pulse w-3/4" />
-                    <div className="h-3 bg-muted animate-pulse w-32" />
-                    <div className="h-3 bg-muted animate-pulse w-full" />
-                    <div className="h-3 bg-muted animate-pulse w-2/3" />
-                  </div>
-                ))}
-              </div>
-            }
-          >
-            <TranslatedPostList initialPosts={posts} />
-          </Suspense>
-        </section>
-
-        {/* ── Email subscription ── */}
-        <section className="border-t border-border py-14">
-          <p className="text-xs text-muted-foreground mb-5">
-            Get an email when there is a new article
-          </p>
-          <div className="flex items-end gap-4 max-w-sm">
-            <input
-              type="email"
-              placeholder="your email"
-              className="flex-1 border-b border-border bg-transparent text-sm py-2 outline-none placeholder:text-muted-foreground/40 focus:border-foreground transition-colors"
-            />
-            <button
-              type="button"
-              className="font-mono text-[10px] tracking-widest uppercase border border-foreground px-5 py-2 hover:bg-foreground hover:text-background transition-colors shrink-0"
+          {/* ── Hero ─────────────────────────────────────────────────────── */}
+          <header>
+            <section
+              aria-label="Introduction"
+              className="pt-20 md:pt-28 pb-16 md:pb-20 grid md:grid-cols-[1fr_auto] gap-10 md:gap-16 items-start"
             >
-              Subscribe
-            </button>
-          </div>
-        </section>
+              <div>
+                <h1 className="font-serif text-[3.5rem] md:text-[5rem] lg:text-[6rem] leading-[0.92] tracking-tight mb-5">
+                  Siamak<br />Salman
+                </h1>
 
-      </div>
-    </div>
+                <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-6">
+                  Fractional CTO · Technical Leadership · Writer
+                </p>
+
+                <p className="text-sm leading-[1.85] text-muted-foreground max-w-sm mb-10">
+                  Providing strategic technology leadership for growing businesses.
+                  Transform your vision into reality with experienced technical guidance.
+                  I also write about technology, teams, and the ideas behind building
+                  things that matter.
+                </p>
+
+                <div className="flex flex-wrap gap-3">
+                  <a
+                    href="https://cal.com/siamak-salman/15min"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block border border-foreground px-7 py-2.5 font-serif text-lg italic hover:bg-foreground hover:text-background transition-colors"
+                  >
+                    Work with me.
+                  </a>
+                  <a
+                    href="#posts"
+                    className="inline-block border border-border px-7 py-2.5 font-mono text-[10px] tracking-widest uppercase hover:border-foreground transition-colors"
+                  >
+                    Read.
+                  </a>
+                </div>
+              </div>
+
+              {/* Portrait */}
+              <div className="relative w-40 md:w-48 shrink-0 mt-2 self-start">
+                <div className="border border-border overflow-hidden">
+                  <Image
+                    src="/placeholder-user.jpg"
+                    alt="Siamak Salman — Fractional CTO and writer"
+                    width={192}
+                    height={240}
+                    className="w-full object-cover grayscale"
+                    priority
+                  />
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="absolute -bottom-2.5 -right-2.5 w-full h-full border border-border -z-10"
+                />
+              </div>
+            </section>
+          </header>
+
+          <div className="border-t border-border" />
+
+          {/* ── How I Help ───────────────────────────────────────────────── */}
+          <section
+            id="how-i-help"
+            aria-labelledby="services-heading"
+            className="py-16 md:py-20"
+          >
+            <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-3">
+              Services
+            </p>
+            <h2
+              id="services-heading"
+              className="font-serif text-3xl md:text-[2.75rem] tracking-tight leading-tight mb-12"
+            >
+              How I Help Your Business
+            </h2>
+
+            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-px border border-border bg-border">
+              {SERVICES.map((service) => (
+                <article
+                  key={service.step}
+                  className="bg-background p-6 hover:bg-accent/60 transition-colors"
+                >
+                  <span className="font-mono text-[10px] tracking-widest text-muted-foreground/60">
+                    {service.step}
+                  </span>
+                  <h3 className="font-serif text-[1.05rem] mt-2 mb-3 leading-snug">
+                    {service.title}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {service.description}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <div className="border-t border-border" />
+
+          {/* ── Writing ──────────────────────────────────────────────────── */}
+          <section
+            id="posts"
+            aria-labelledby="writing-heading"
+            className="py-16 md:py-20"
+          >
+            <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-3">
+              Writing
+            </p>
+            <h2
+              id="writing-heading"
+              className="font-serif text-3xl md:text-[2.75rem] tracking-tight leading-tight mb-12"
+            >
+              Latest Articles
+            </h2>
+
+            <Suspense
+              fallback={
+                <div className="border-t border-border">
+                  {Array(3)
+                    .fill(0)
+                    .map((_, i) => (
+                      <div key={i} className="border-b border-border py-8 space-y-3">
+                        <div className="h-24 bg-muted animate-pulse" />
+                        <div className="h-5 bg-muted animate-pulse w-3/4" />
+                        <div className="h-3 bg-muted animate-pulse w-32" />
+                        <div className="h-3 bg-muted animate-pulse w-full" />
+                        <div className="h-3 bg-muted animate-pulse w-2/3" />
+                      </div>
+                    ))}
+                </div>
+              }
+            >
+              <TranslatedPostList initialPosts={posts} />
+            </Suspense>
+          </section>
+
+          {/* ── FAQ ──────────────────────────────────────────────────────── */}
+          <section
+            aria-labelledby="faq-heading"
+            className="border-t border-border py-16 md:py-20"
+          >
+            <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-3">
+              FAQ
+            </p>
+            <h2
+              id="faq-heading"
+              className="font-serif text-3xl md:text-[2.75rem] tracking-tight leading-tight mb-12"
+            >
+              Common Questions
+            </h2>
+
+            <dl className="divide-y divide-border">
+              {FAQ_PAIRS.map((faq) => (
+                <div key={faq.question} className="py-6">
+                  <dt className="font-serif text-base mb-2">{faq.question}</dt>
+                  <dd className="text-sm leading-[1.85] text-muted-foreground max-w-2xl">
+                    {faq.answer}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          {/* ── Newsletter ───────────────────────────────────────────────── */}
+          <section
+            aria-label="Newsletter subscription"
+            className="border-t border-border py-14"
+          >
+            <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-2">
+              Newsletter
+            </p>
+            <p className="text-xs text-muted-foreground mb-5">
+              Get an email when there is a new article
+            </p>
+            <div className="flex items-end gap-4 max-w-sm">
+              <input
+                type="email"
+                placeholder="your email"
+                aria-label="Your email address"
+                className="flex-1 border-b border-border bg-transparent text-sm py-2 outline-none placeholder:text-muted-foreground/40 focus:border-foreground transition-colors"
+              />
+              <button
+                type="button"
+                className="font-mono text-[10px] tracking-widest uppercase border border-foreground px-5 py-2 hover:bg-foreground hover:text-background transition-colors shrink-0"
+              >
+                Subscribe
+              </button>
+            </div>
+          </section>
+
+          {/* ── Footer ───────────────────────────────────────────────────── */}
+          <footer className="border-t border-border py-8 flex flex-wrap items-center justify-between gap-4">
+            <p className="font-mono text-[9px] tracking-widest uppercase text-muted-foreground">
+              © {new Date().getFullYear()} Siamak Salman
+            </p>
+            <nav aria-label="Footer navigation">
+              <ul className="flex gap-6 list-none p-0 m-0">
+                {[
+                  { href: "https://siamaksalman.me", label: "Website" },
+                  { href: "https://twitter.com/siamaksalman", label: "Twitter" },
+                  { href: "https://linkedin.com/in/siamaksalman", label: "LinkedIn" },
+                ].map((link) => (
+                  <li key={link.href}>
+                    <a
+                      href={link.href}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                      className="font-mono text-[9px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </footer>
+
+        </div>
+      </main>
+    </>
   )
 }
