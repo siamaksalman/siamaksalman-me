@@ -9,18 +9,20 @@ import { stackServerApp } from "@/lib/stack"
 
 import { Geist_Mono as V0_Font_Geist_Mono, DM_Serif_Display, Source_Serif_4 } from 'next/font/google'
 
-const _geistMono = V0_Font_Geist_Mono({ subsets: ['latin'], weight: ["400","500","700"], variable: '--font-mono-var' })
+const _geistMono = V0_Font_Geist_Mono({ subsets: ['latin'], weight: ["400","500","700"], variable: '--font-mono-var', display: 'swap' })
 const _dmSerif = DM_Serif_Display({
   subsets: ['latin'],
   weight: ['400'],
   style: ['normal', 'italic'],
   variable: '--font-display',
+  display: 'swap',
 })
 const _sourceSerif = Source_Serif_4({
   subsets: ['latin'],
   weight: ['400', '600'],
   style: ['normal', 'italic'],
   variable: '--font-body',
+  display: 'swap',
 })
 
 export const metadata: Metadata = {
@@ -29,7 +31,7 @@ export const metadata: Metadata = {
     template: "%s | Siamak Salman",
   },
   description:
-    "Siamak Salman is a Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and building things that matter.",
+    "Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and leadership.",
   keywords: [
     "Fractional CTO",
     "Technical Leadership",
@@ -50,6 +52,14 @@ export const metadata: Metadata = {
     description:
       "Strategic technology leadership for growing businesses. Writing on technology, leadership, and building things that matter.",
     siteName: "Siamak Salman",
+    images: [
+      {
+        url: "/placeholder-user.jpg",
+        width: 800,
+        height: 600,
+        alt: "Siamak Salman — Fractional CTO & Writer",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",

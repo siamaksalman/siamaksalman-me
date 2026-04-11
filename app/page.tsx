@@ -15,7 +15,7 @@ import {
 export const metadata: Metadata = {
   title: "Siamak Salman — Fractional CTO & Technical Leadership",
   description:
-    "Siamak Salman is a Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and building things that matter.",
+    "Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and building things that matter.",
   keywords: [
     "Fractional CTO",
     "Technical Leadership",
