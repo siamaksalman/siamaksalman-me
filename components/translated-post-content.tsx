@@ -69,7 +69,3 @@ export function TranslatedPostContent({ post, translation, url }: TranslatedPost
     </article>
   )
 }
-={url} title={displayTitle} />
-    </article>
-  )
-}
