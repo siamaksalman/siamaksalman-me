@@ -154,6 +154,7 @@ export default async function HomePage() {
         "https://siamaksalman.me",
         "https://twitter.com/siamaksalman",
         "https://linkedin.com/in/siamaksalman",
+        "https://cal.com/siamak-salman/15min",
       ],
       knowsAbout: [
         "Technology Strategy",
@@ -238,7 +239,9 @@ export default async function HomePage() {
 
                 <div className="flex flex-wrap gap-3">
                   <a
-                    href="#how-i-help"
+                    href="https://cal.com/siamak-salman/15min"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-block border border-foreground px-7 py-2.5 font-serif text-lg italic hover:bg-foreground hover:text-background transition-colors"
                   >
                     Work with me.
