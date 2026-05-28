@@ -1,8 +1,14 @@
 import { sql } from "@/lib/db"
 import { NextResponse } from "next/server"
+import { requireContentAccess, unauthorized } from "@/lib/content-auth"
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const access = await requireContentAccess(request)
+    if (!access) {
+      return unauthorized()
+    }
+
     const { id } = await params
     const [post] = await sql`
       SELECT * FROM posts WHERE id = ${id}
@@ -21,6 +27,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const access = await requireContentAccess(request)
+    if (!access) {
+      return unauthorized()
+    }
+
     const { id } = await params
     const body = await request.json()
     const { title, content, excerpt, published } = body
@@ -47,12 +58,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json(post)
   } catch (error) {
     console.error("[v0] Error updating post:", error)
-    return NextResponse.json({ error: "Failed to update post", details: String(error) }, { status: 500 })
+    return NextResponse.json({ error: "Failed to update post" }, { status: 500 })
   }
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const access = await requireContentAccess(request)
+    if (!access) {
+      return unauthorized()
+    }
+
     const { id } = await params
     const [post] = await sql`
       DELETE FROM posts WHERE id = ${id} RETURNING *

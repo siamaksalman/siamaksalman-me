@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next"
 import { sql } from "@/lib/db"
+import { getSiteUrl } from "@/lib/site"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
+  const baseUrl = getSiteUrl()
 
   const posts = await sql`
     SELECT slug, updated_at, created_at FROM posts WHERE published = true

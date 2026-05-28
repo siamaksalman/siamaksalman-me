@@ -12,12 +12,13 @@ import {
   buildWebSiteSchema,
   buildFaqSchema,
   buildGraphJsonLd,
-  buildHreflangAlternates,
+  buildLocalizedPostUrls,
   serializeJsonLd,
 } from "@/lib/seo"
 import type { PostTranslation } from "@/lib/types"
+import { getSiteUrl } from "@/lib/site"
 
-const VALID_LOCALES = SUPPORTED_LANGUAGES
+const VALID_LOCALES: string[] = SUPPORTED_LANGUAGES
   .filter((l) => l.locale !== "en")
   .map((l) => l.locale)
 
@@ -27,7 +28,7 @@ interface PageProps {
 
 export async function generateStaticParams() {
   const translations = await sql`
-    SELECT pt.locale_code, p.slug
+    SELECT DISTINCT pt.locale_code, p.slug
     FROM post_translations pt
     JOIN posts p ON pt.post_id = p.id
     WHERE p.published = true
@@ -37,7 +38,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, slug } = await params
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
+  const baseUrl = getSiteUrl()
 
   const [post] = await sql`SELECT * FROM posts WHERE slug = ${slug} AND published = true`
   if (!post) return { title: "Post Not Found" }
@@ -55,8 +56,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const allTranslations = await sql`
     SELECT locale_code FROM post_translations WHERE post_id = ${post.id}
   `
-  const availableLocales = (allTranslations as { locale_code: string }[]).map((t) => t.locale_code)
-  const hreflangAlternates = buildHreflangAlternates(slug, availableLocales, baseUrl)
+  const hreflangAlternates = buildLocalizedPostUrls(
+    {
+      en: post.slug,
+      ...Object.fromEntries(
+        (allTranslations as { locale_code: string; slug: string }[]).map((t) => [t.locale_code, post.slug]),
+      ),
+    },
+    baseUrl,
+  )
 
   return {
     title,
@@ -71,7 +79,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       publishedTime: post.created_at,
       modifiedTime: post.updated_at || post.created_at,
       authors: ["Siamak Salman"],
-      locale,
+      locale: locale.replace("-", "_"),
+      images: [
+        {
+          url: `${baseUrl}/placeholder-user.jpg`,
+          width: 800,
+          height: 600,
+          alt: title,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
@@ -80,7 +96,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       creator: "@siamaksalman",
     },
     alternates: {
-      canonical: `${baseUrl}/posts/${slug}`,
+      canonical: `${baseUrl}/${locale}/posts/${slug}`,
       languages: hreflangAlternates,
     },
   }
@@ -88,9 +104,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function LocalePostPage({ params }: PageProps) {
   const { locale, slug } = await params
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
+  const baseUrl = getSiteUrl()
 
-  if (!VALID_LOCALES.includes(locale)) notFound()
+  const localeCode = locale as (typeof VALID_LOCALES)[number]
+
+  if (!VALID_LOCALES.includes(localeCode)) notFound()
 
   const [post] = await sql`SELECT * FROM posts WHERE slug = ${slug} AND published = true`
   if (!post) notFound()
@@ -99,6 +117,20 @@ export default async function LocalePostPage({ params }: PageProps) {
     SELECT * FROM post_translations
     WHERE post_id = ${post.id} AND locale_code = ${locale}
   `
+  if (!translation) notFound()
+
+  const allTranslations = await sql`
+    SELECT locale_code FROM post_translations WHERE post_id = ${post.id}
+  `
+  const languageLinks = buildLocalizedPostUrls(
+    {
+      en: post.slug,
+      ...Object.fromEntries(
+        (allTranslations as { locale_code: string; slug: string }[]).map((t) => [t.locale_code, post.slug]),
+      ),
+    },
+    baseUrl,
+  )
 
   // Adjacent posts for prev/next navigation
   const [prevPost] = await sql`
@@ -115,7 +147,7 @@ export default async function LocalePostPage({ params }: PageProps) {
   const postUrl = `${baseUrl}/${locale}/posts/${slug}`
   const displayTitle = (translation as PostTranslation | undefined)?.title || post.title
 
-  const schemas = [
+  const schemas: Array<Record<string, unknown>> = [
     buildArticleSchema(post, translation as PostTranslation | null, baseUrl, locale),
     buildBreadcrumbSchema(displayTitle, postUrl, baseUrl),
     buildWebSiteSchema(baseUrl),
@@ -152,7 +184,7 @@ export default async function LocalePostPage({ params }: PageProps) {
             </Link>
             <div className="ml-3">
               <Suspense fallback={<div className="h-6 w-20 bg-muted animate-pulse" />}>
-                <LanguageSelector postSlug={slug} />
+                <LanguageSelector languageLinks={languageLinks} />
               </Suspense>
             </div>
           </div>

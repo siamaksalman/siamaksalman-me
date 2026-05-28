@@ -3,6 +3,7 @@ import { sql } from "@/lib/db"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { TranslatedPostList } from "@/components/translated-post-list"
+import { getSiteUrl } from "@/lib/site"
 import {
   serializeJsonLd,
   buildGraphJsonLd,
@@ -130,7 +131,7 @@ function JsonLdScript({ data }: { data: object }) {
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default async function HomePage() {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
+  const baseUrl = getSiteUrl()
 
   const posts = await sql`
     SELECT id, title, slug, excerpt, content, created_at, published

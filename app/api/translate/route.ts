@@ -1,20 +1,31 @@
 import { GoogleGenerativeAI } from "@google/generative-ai"
 import { NextResponse } from "next/server"
+import { requireContentAccess, unauthorized } from "@/lib/content-auth"
 import { SEO_AEO_SYSTEM_INSTRUCTION } from "@/lib/seo"
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || "")
 
 export async function POST(request: Request) {
   try {
+    const access = await requireContentAccess(request)
+    if (!access) {
+      return unauthorized()
+    }
+
     const { text, targetLanguage, type = "content" } = await request.json()
 
     if (!text || !targetLanguage) {
       return NextResponse.json({ error: "Text and target language are required" }, { status: 400 })
     }
 
-    console.log("[v0] Translating:", { targetLanguage, type, textLength: text.length })
+    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+      return NextResponse.json({ error: "Google Gemini API key is not configured" }, { status: 500 })
+    }
 
-    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview", systemInstruction: SEO_AEO_SYSTEM_INSTRUCTION })
+    const model = genAI.getGenerativeModel({
+      model: "gemini-3-flash-preview",
+      systemInstruction: SEO_AEO_SYSTEM_INSTRUCTION,
+    })
 
     let prompt = ""
     if (type === "title") {
@@ -31,8 +42,6 @@ export async function POST(request: Request) {
 
     const result = await model.generateContent(prompt)
     const translatedText = result.response.text()
-
-    console.log("[v0] Translation successful")
 
     return NextResponse.json({ text: translatedText })
   } catch (error) {

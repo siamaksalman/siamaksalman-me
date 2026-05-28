@@ -1,13 +1,16 @@
 import { sql } from "@/lib/db"
 import { NextResponse } from "next/server"
+import { requireContentAccess, unauthorized } from "@/lib/content-auth"
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
     const translations = await sql`
-      SELECT * FROM post_translations
-      WHERE post_id = ${id}
-      ORDER BY locale_code
+      SELECT pt.*
+      FROM post_translations pt
+      JOIN posts p ON pt.post_id = p.id AND p.published = true
+      WHERE pt.post_id = ${id}
+      ORDER BY pt.locale_code
     `
     return NextResponse.json(translations)
   } catch (error) {
@@ -18,6 +21,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const access = await requireContentAccess(request)
+    if (!access) {
+      return unauthorized()
+    }
+
     const { id } = await params
     const body = await request.json()
     const { locale_code, title, content, excerpt, slug, seo_title, seo_description, seo_keywords, faq_suggestions } = body

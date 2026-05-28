@@ -8,17 +8,14 @@ import Link from "next/link"
 import { SUPPORTED_LANGUAGES } from "@/lib/types"
 
 interface LanguageSelectorProps {
-  postSlug: string
+  languageLinks: Record<string, string>
 }
 
-export function LanguageSelector({ postSlug }: LanguageSelectorProps) {
+export function LanguageSelector({ languageLinks }: LanguageSelectorProps) {
   const pathname = usePathname()
 
   const activeLocale = SUPPORTED_LANGUAGES.find((l) => pathname.startsWith(`/${l.locale}/`))?.locale || "en"
   const currentLanguage = SUPPORTED_LANGUAGES.find((l) => l.locale === activeLocale) || SUPPORTED_LANGUAGES[0]
-
-  const getHref = (locale: string) =>
-    locale === "en" ? `/posts/${postSlug}` : `/${locale}/posts/${postSlug}`
 
   return (
     <DropdownMenu>
@@ -32,14 +29,19 @@ export function LanguageSelector({ postSlug }: LanguageSelectorProps) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        {SUPPORTED_LANGUAGES.map((lang) => (
-          <DropdownMenuItem key={lang.locale} asChild className={activeLocale === lang.locale ? "bg-accent" : ""}>
-            <Link href={getHref(lang.locale)}>
-              <span className="mr-2">{lang.flag}</span>
-              {lang.name}
-            </Link>
-          </DropdownMenuItem>
-        ))}
+        {SUPPORTED_LANGUAGES.map((lang) => {
+          const href = languageLinks[lang.locale]
+          if (!href) return null
+
+          return (
+            <DropdownMenuItem key={lang.locale} asChild className={activeLocale === lang.locale ? "bg-accent" : ""}>
+              <Link href={href}>
+                <span className="mr-2">{lang.flag}</span>
+                {lang.name}
+              </Link>
+            </DropdownMenuItem>
+          )
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   )

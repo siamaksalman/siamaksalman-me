@@ -1,13 +1,16 @@
 import { sql } from "@/lib/db"
 import { NextResponse } from "next/server"
+import { requireContentAccess, unauthorized } from "@/lib/content-auth"
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string; lang: string }> }) {
   try {
     const { id, lang } = await params
 
     const [translation] = await sql`
-      SELECT * FROM post_translations
-      WHERE post_id = ${id} AND locale_code = ${lang}
+      SELECT pt.*
+      FROM post_translations pt
+      JOIN posts p ON pt.post_id = p.id AND p.published = true
+      WHERE pt.post_id = ${id} AND pt.locale_code = ${lang}
     `
 
     if (!translation) {
@@ -23,6 +26,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string; lang: string }> }) {
   try {
+    const access = await requireContentAccess(request)
+    if (!access) {
+      return unauthorized()
+    }
+
     const { id, lang } = await params
 
     const [translation] = await sql`

@@ -11,9 +11,10 @@ import {
   buildWebSiteSchema,
   buildFaqSchema,
   buildGraphJsonLd,
-  buildHreflangAlternates,
+  buildLocalizedPostUrls,
   serializeJsonLd,
 } from "@/lib/seo"
+import { getSiteUrl } from "@/lib/site"
 
 export async function generateStaticParams() {
   const posts = await sql`SELECT slug FROM posts WHERE published = true`
@@ -26,7 +27,7 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
+  const baseUrl = getSiteUrl()
   const postUrl = `${baseUrl}/posts/${slug}`
 
   const [post] = await sql`SELECT * FROM posts WHERE slug = ${slug} AND published = true`
@@ -35,8 +36,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const allTranslations = await sql`
     SELECT locale_code FROM post_translations WHERE post_id = ${post.id}
   `
-  const availableLocales = allTranslations.map((t: { locale_code: string }) => t.locale_code)
-  const hreflangAlternates = buildHreflangAlternates(slug, availableLocales, baseUrl)
+  const hreflangAlternates = buildLocalizedPostUrls(
+    {
+      en: post.slug,
+      ...Object.fromEntries(
+        (allTranslations as { locale_code: string; slug: string }[]).map((t) => [t.locale_code, post.slug]),
+      ),
+    },
+    baseUrl,
+  )
 
   return {
     title: post.title,
@@ -51,7 +59,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       publishedTime: post.created_at,
       modifiedTime: post.updated_at || post.created_at,
       authors: ["Siamak Salman"],
-      locale: "en",
+      locale: "en_US",
+      images: [
+        {
+          url: `${baseUrl}/placeholder-user.jpg`,
+          width: 800,
+          height: 600,
+          alt: post.title,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
@@ -68,11 +84,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PostPage({ params }: PageProps) {
   const { slug } = await params
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
+  const baseUrl = getSiteUrl()
   const postUrl = `${baseUrl}/posts/${slug}`
 
   const [post] = await sql`SELECT * FROM posts WHERE slug = ${slug} AND published = true`
   if (!post) notFound()
+
+  const allTranslations = await sql`
+    SELECT locale_code FROM post_translations WHERE post_id = ${post.id}
+  `
+  const languageLinks = buildLocalizedPostUrls(
+    {
+      en: post.slug,
+      ...Object.fromEntries(
+        (allTranslations as { locale_code: string; slug: string }[]).map((t) => [t.locale_code, post.slug]),
+      ),
+    },
+    baseUrl,
+  )
 
   // Adjacent posts for prev/next navigation
   const [prevPost] = await sql`
@@ -86,7 +115,7 @@ export default async function PostPage({ params }: PageProps) {
     ORDER BY created_at ASC LIMIT 1
   `
 
-  const schemas = [
+  const schemas: Array<Record<string, unknown>> = [
     buildArticleSchema(post, null, baseUrl),
     buildBreadcrumbSchema(post.title, postUrl, baseUrl),
     buildWebSiteSchema(baseUrl),
@@ -121,7 +150,7 @@ export default async function PostPage({ params }: PageProps) {
             </Link>
             <div className="ml-3">
               <Suspense fallback={<div className="h-6 w-20 bg-muted animate-pulse" />}>
-                <LanguageSelector postSlug={slug} />
+                <LanguageSelector languageLinks={languageLinks} />
               </Suspense>
             </div>
           </div>

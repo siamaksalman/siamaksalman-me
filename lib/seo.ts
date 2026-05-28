@@ -3,11 +3,11 @@ import { SUPPORTED_LANGUAGES } from "@/lib/types"
 
 // Derived from SUPPORTED_LANGUAGES — single source of truth
 export const LOCALE_MAP: Record<string, string> = Object.fromEntries(
-  SUPPORTED_LANGUAGES.map(({ code, locale }) => [code, locale])
+  SUPPORTED_LANGUAGES.map(({ code, locale }) => [code, locale]),
 )
 
 export const LOCALE_TO_CODE: Record<string, string> = Object.fromEntries(
-  SUPPORTED_LANGUAGES.map(({ code, locale }) => [locale, code])
+  SUPPORTED_LANGUAGES.map(({ code, locale }) => [locale, code]),
 )
 
 export const SEO_AEO_SYSTEM_INSTRUCTION = `You are an expert SEO and AEO (Answer Engine Optimization) specialist following Google's EEAT framework and technical SEO best practices.
@@ -53,7 +53,7 @@ export function buildArticleSchema(
 ) {
   const title = translation?.title || post.title
   const description = translation?.seo_description || translation?.excerpt || post.excerpt
-  const url = translation
+  const url = translation && locale
     ? `${baseUrl}/${locale}/posts/${post.slug}`
     : `${baseUrl}/posts/${post.slug}`
 
@@ -64,7 +64,7 @@ export function buildArticleSchema(
     url,
     datePublished: post.created_at,
     dateModified: post.updated_at || post.created_at,
-    inLanguage: locale || "en",
+    inLanguage: locale ? LOCALE_MAP[locale] || locale : "en",
     author: {
       "@type": "Person",
       name: "Siamak Salman",
@@ -129,7 +129,7 @@ export function buildFaqSchema(faqSuggestions: Array<{ question: string; answer:
   }
 }
 
-export function buildGraphJsonLd(schemas: object[]) {
+export function buildGraphJsonLd(schemas: Array<Record<string, unknown>>) {
   return {
     "@context": "https://schema.org",
     "@graph": schemas,
@@ -148,20 +148,20 @@ export function serializeJsonLd(data: object): string {
     .replace(/&/g, "\\u0026")
 }
 
-// Helper: build all hreflang alternates for a post given its available locales
-export function buildHreflangAlternates(
-  slug: string,
-  availableLocales: string[],
+export function buildLocalizedPostUrls(
+  slugMap: Record<string, string>,
   baseUrl: string,
 ) {
-  const languages: Record<string, string> = {
-    "x-default": `${baseUrl}/posts/${slug}`,
-    en: `${baseUrl}/posts/${slug}`,
+  const languages: Record<string, string> = {}
+
+  for (const [locale, slug] of Object.entries(slugMap)) {
+    if (!slug) continue
+    languages[locale] = locale === "en" ? `${baseUrl}/posts/${slug}` : `${baseUrl}/${locale}/posts/${slug}`
   }
-  for (const locale of availableLocales) {
-    if (locale !== "en") {
-      languages[locale] = `${baseUrl}/${locale}/posts/${slug}`
-    }
+
+  if (languages.en) {
+    languages["x-default"] = languages.en
   }
+
   return languages
 }

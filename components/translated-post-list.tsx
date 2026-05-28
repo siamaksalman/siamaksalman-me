@@ -83,9 +83,9 @@ export function TranslatedPostList({ initialPosts }: { initialPosts: Post[] }) {
         const translation = translations[post.id]
         const displayTitle = translation?.title || post.title
         const displayExcerpt = translation?.excerpt || post.excerpt
-        const displaySlug = translation?.slug || post.slug
+        const displaySlug = post.slug
         const isTranslated = currentLang !== "en" && !!translation
-        const href = currentLang !== "en" ? `/posts/${displaySlug}?lang=${currentLang}` : `/posts/${displaySlug}`
+        const href = currentLang !== "en" ? `/${currentLang}/posts/${displaySlug}` : `/posts/${displaySlug}`
         const mins = readTime(post.content)
 
         return (

@@ -1,11 +1,17 @@
 import { GoogleGenerativeAI } from "@google/generative-ai"
 import { NextResponse } from "next/server"
+import { requireContentAccess, unauthorized } from "@/lib/content-auth"
 import { SEO_AEO_SYSTEM_INSTRUCTION } from "@/lib/seo"
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || "")
 
 export async function POST(request: Request) {
   try {
+    const access = await requireContentAccess(request)
+    if (!access) {
+      return unauthorized()
+    }
+
     const { content, title, locale } = await request.json()
 
     if (!content || !title) {

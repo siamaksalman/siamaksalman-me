@@ -1,14 +1,18 @@
 import { GoogleGenerativeAI } from "@google/generative-ai"
 import { NextResponse } from "next/server"
+import { requireContentAccess, unauthorized } from "@/lib/content-auth"
 import { SEO_AEO_SYSTEM_INSTRUCTION } from "@/lib/seo"
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || "")
 
 export async function POST(request: Request) {
   try {
-    const { prompt, type = "content" } = await request.json()
+    const access = await requireContentAccess(request)
+    if (!access) {
+      return unauthorized()
+    }
 
-    console.log("[v0] Generate request received:", { type, promptLength: prompt?.length })
+    const { prompt, type = "content" } = await request.json()
 
     if (!prompt) {
       return NextResponse.json({ error: "Prompt is required" }, { status: 400 })
@@ -18,32 +22,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Google Gemini API key is not configured" }, { status: 500 })
     }
 
-    let systemPrompt = ""
+    const systemPrompt =
+      type === "title"
+        ? "You are a creative blog title generator. Generate a compelling, SEO-friendly blog post title based on the topic provided. Only return the title, nothing else."
+        : type === "excerpt"
+          ? "You are a blog excerpt writer. Create a compelling 2-3 sentence excerpt that summarizes the main points and hooks the reader. Only return the excerpt, nothing else."
+          : "You are a professional blog writer. Write engaging, informative blog content in markdown format. Use proper headings, paragraphs, and formatting."
 
-    if (type === "title") {
-      systemPrompt =
-        "You are a creative blog title generator. Generate a compelling, SEO-friendly blog post title based on the topic provided. Only return the title, nothing else."
-    } else if (type === "excerpt") {
-      systemPrompt =
-        "You are a blog excerpt writer. Create a compelling 2-3 sentence excerpt that summarizes the main points and hooks the reader. Only return the excerpt, nothing else."
-    } else {
-      systemPrompt =
-        "You are a professional blog writer. Write engaging, informative blog content in markdown format. Use proper headings, paragraphs, and formatting."
-    }
+    const model = genAI.getGenerativeModel({
+      model: "gemini-3-flash-preview",
+      systemInstruction: SEO_AEO_SYSTEM_INSTRUCTION,
+    })
 
-    console.log("[v0] Calling Google Gemini API with gemini-pro model...")
-
-    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview", systemInstruction: SEO_AEO_SYSTEM_INSTRUCTION })
     const result = await model.generateContent(`${systemPrompt}\n\n${prompt}`)
     const text = result.response.text()
-
-    console.log("[v0] AI generation successful, text length:", text?.length)
 
     return NextResponse.json({ text })
   } catch (error) {
     console.error("[v0] Error generating content:", error)
-    const errorMessage = error instanceof Error ? error.message : "Failed to generate content"
-    console.error("[v0] Full error details:", JSON.stringify(error, null, 2))
-    return NextResponse.json({ error: errorMessage, details: String(error) }, { status: 500 })
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Failed to generate content" },
+      { status: 500 },
+    )
   }
 }

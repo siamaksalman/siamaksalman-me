@@ -6,6 +6,7 @@ import "./globals.css"
 
 import { StackProvider, StackTheme } from "@stackframe/stack"
 import { stackServerApp } from "@/lib/stack"
+import { getSiteUrl } from "@/lib/site"
 
 import { Geist_Mono as V0_Font_Geist_Mono, DM_Serif_Display, Source_Serif_4 } from 'next/font/google'
 
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
   authors: [{ name: "Siamak Salman" }],
   creator: "Siamak Salman",
   publisher: "Siamak Salman",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"),
+  metadataBase: new URL(getSiteUrl()),
   openGraph: {
     type: "website",
     locale: "en_US",

@@ -1,11 +1,41 @@
+import { randomBytes, timingSafeEqual } from "node:crypto"
+
 import { type NextRequest, NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
 import { hashPassword } from "@/lib/auth"
 
 const sql = neon(process.env.DATABASE_URL!)
+const SETUP_WRITE_TOKEN = process.env.SETUP_WRITE_TOKEN?.trim()
+
+function extractBearerToken(value: string | null) {
+  if (!value) return null
+  const match = value.match(/^Bearer\s+(.+)$/i)
+  return match?.[1]?.trim() || null
+}
+
+function isSetupAuthorized(request: NextRequest) {
+  if (process.env.NODE_ENV !== "production") return true
+  if (!SETUP_WRITE_TOKEN) return false
+
+  const presented = request.headers.get("x-setup-token") || extractBearerToken(request.headers.get("authorization"))
+  if (!presented) return false
+
+  const presentedBytes = Buffer.from(presented)
+  const expectedBytes = Buffer.from(SETUP_WRITE_TOKEN)
+  if (presentedBytes.length !== expectedBytes.length) return false
+
+  return timingSafeEqual(presentedBytes, expectedBytes)
+}
 
 export async function POST(request: NextRequest) {
   try {
+    if (!isSetupAuthorized(request)) {
+      return NextResponse.json(
+        { error: "Unauthorized setup request" },
+        { status: 401 },
+      )
+    }
+
     const body = await request.json()
     const { recoveryQuestion, recoveryAnswer } = body
 
@@ -31,9 +61,10 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const temporaryPassword = process.env.ADMIN_INITIAL_PASSWORD?.trim() || randomBytes(18).toString("base64url")
     const normalizedAnswer = recoveryAnswer.toLowerCase().trim()
     const [passwordHash, recoveryAnswerHash] = await Promise.all([
-      hashPassword("admin123"),
+      hashPassword(temporaryPassword),
       hashPassword(normalizedAnswer),
     ])
 
@@ -48,6 +79,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       message: "Default admin user created successfully",
+      temporaryPassword,
       user: result[0],
     })
   } catch (error) {
@@ -55,7 +87,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error: "Failed to create admin user",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 },
     )

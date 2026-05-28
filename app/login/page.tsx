@@ -62,7 +62,7 @@ export default function LoginPage() {
       }
 
       setError("")
-      alert("Default admin user created! You can now login with admin/admin123")
+      alert(`Default admin user created! Username: admin\nTemporary password: ${data.temporaryPassword}`)
     } catch {
       setError("Setup failed. Please try again.")
     } finally {
@@ -116,7 +116,7 @@ export default function LoginPage() {
           <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded text-sm space-y-2">
             <p className="font-medium text-blue-900">Default Credentials:</p>
             <p className="text-blue-700">Username: admin</p>
-            <p className="text-blue-700">Password: admin123</p>
+            <p className="text-blue-700">Password: generated during setup</p>
             <Button
               type="button"
               variant="outline"
