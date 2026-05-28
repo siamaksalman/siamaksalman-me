@@ -18,6 +18,9 @@ import {
 import type { PostTranslation } from "@/lib/types"
 import { getSiteUrl } from "@/lib/site"
 
+export const dynamic = "force-dynamic"
+export const revalidate = 0
+
 const VALID_LOCALES: string[] = SUPPORTED_LANGUAGES
   .filter((l) => l.locale !== "en")
   .map((l) => l.locale)
@@ -27,13 +30,17 @@ interface PageProps {
 }
 
 export async function generateStaticParams() {
-  const translations = await sql`
+  if (!process.env.DATABASE_URL) {
+    return []
+  }
+
+  const translations = (await sql`
     SELECT DISTINCT pt.locale_code, p.slug
     FROM post_translations pt
     JOIN posts p ON pt.post_id = p.id
     WHERE p.published = true
-  `
-  return translations.map((t) => ({ locale: t.locale_code as string, slug: t.slug as string }))
+  `) as Array<{ locale_code: string; slug: string }>
+  return translations.map((t: { locale_code: string; slug: string }) => ({ locale: t.locale_code, slug: t.slug }))
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -53,15 +60,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = translation?.seo_description || translation?.excerpt || post.excerpt
   const keywords = translation?.seo_keywords || []
 
-  const allTranslations = await sql`
+  const allTranslations = (await sql`
     SELECT locale_code FROM post_translations WHERE post_id = ${post.id}
-  `
+  `) as Array<{ locale_code: string }>
   const hreflangAlternates = buildLocalizedPostUrls(
     {
       en: post.slug,
-      ...Object.fromEntries(
-        (allTranslations as { locale_code: string; slug: string }[]).map((t) => [t.locale_code, post.slug]),
-      ),
+      ...Object.fromEntries(allTranslations.map((t: { locale_code: string }) => [t.locale_code, post.slug])),
     },
     baseUrl,
   )

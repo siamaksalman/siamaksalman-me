@@ -1,10 +1,9 @@
 import { randomBytes, timingSafeEqual } from "node:crypto"
 
 import { type NextRequest, NextResponse } from "next/server"
-import { neon } from "@neondatabase/serverless"
 import { hashPassword } from "@/lib/auth"
+import { sql } from "@/lib/db"
 
-const sql = neon(process.env.DATABASE_URL!)
 const SETUP_WRITE_TOKEN = process.env.SETUP_WRITE_TOKEN?.trim()
 
 function extractBearerToken(value: string | null) {

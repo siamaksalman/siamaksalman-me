@@ -1,8 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getRecoveryQuestion, verifyRecoveryAnswer, hashPassword, createSession } from "@/lib/auth"
-import { neon } from "@neondatabase/serverless"
-
-const sql = neon(process.env.DATABASE_URL!)
+import { sql } from "@/lib/db"
 
 export async function GET() {
   try {

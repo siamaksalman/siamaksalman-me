@@ -1,9 +1,9 @@
-import { neon } from "@neondatabase/serverless"
 import bcrypt from "bcryptjs"
 import { cookies } from "next/headers"
 import { SignJWT, jwtVerify } from "jose"
 
-const sql = neon(process.env.DATABASE_URL!)
+import { sql } from "@/lib/db"
+
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || "your-secret-key-change-in-production")
 
 export interface AdminUser {

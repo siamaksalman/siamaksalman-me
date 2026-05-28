@@ -16,9 +16,16 @@ import {
 } from "@/lib/seo"
 import { getSiteUrl } from "@/lib/site"
 
+export const dynamic = "force-dynamic"
+export const revalidate = 0
+
 export async function generateStaticParams() {
-  const posts = await sql`SELECT slug FROM posts WHERE published = true`
-  return posts.map((post) => ({ slug: post.slug }))
+  if (!process.env.DATABASE_URL) {
+    return []
+  }
+
+  const posts = (await sql`SELECT slug FROM posts WHERE published = true`) as Array<{ slug: string }>
+  return posts.map((post: { slug: string }) => ({ slug: post.slug }))
 }
 
 interface PageProps {
@@ -33,15 +40,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const [post] = await sql`SELECT * FROM posts WHERE slug = ${slug} AND published = true`
   if (!post) return { title: "Post Not Found" }
 
-  const allTranslations = await sql`
+  const allTranslations = (await sql`
     SELECT locale_code FROM post_translations WHERE post_id = ${post.id}
-  `
+  `) as Array<{ locale_code: string }>
   const hreflangAlternates = buildLocalizedPostUrls(
     {
       en: post.slug,
-      ...Object.fromEntries(
-        (allTranslations as { locale_code: string; slug: string }[]).map((t) => [t.locale_code, post.slug]),
-      ),
+      ...Object.fromEntries(allTranslations.map((t: { locale_code: string }) => [t.locale_code, post.slug])),
     },
     baseUrl,
   )

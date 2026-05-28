@@ -1,7 +1,16 @@
 import { neon } from "@neondatabase/serverless"
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL is not defined")
+let client: ReturnType<typeof neon> | null = null
+
+function getSqlClient() {
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is not defined")
+  }
+
+  client ??= neon(process.env.DATABASE_URL)
+  return client
 }
 
-export const sql = neon(process.env.DATABASE_URL)
+export const sql: any = (strings: TemplateStringsArray, ...values: unknown[]) => {
+  return getSqlClient()(strings, ...values)
+}

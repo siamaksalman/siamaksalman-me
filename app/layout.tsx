@@ -105,6 +105,17 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  if (!stackServerApp) {
+    return (
+      <html lang="en" className={`${_dmSerif.variable} ${_sourceSerif.variable} ${_geistMono.variable}`}>
+        <body className="font-sans antialiased">
+          {children}
+          <Analytics />
+        </body>
+      </html>
+    )
+  }
+
   return (
     <html lang="en" className={`${_dmSerif.variable} ${_sourceSerif.variable} ${_geistMono.variable}`}>
       <body className="font-sans antialiased">
