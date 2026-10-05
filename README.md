@@ -28,3 +28,20 @@ Continue building your app on:
 2. Deploy your chats from the v0 interface
 3. Changes are automatically pushed to this repository
 4. Vercel deploys the latest version from this repository
+
+## MCP server
+
+Agents can publish posts (and translations) through a remote MCP endpoint at `/api/mcp`.
+
+1. Run the migration once: `pnpm migrate:api-keys` (needs `DATABASE_URL`).
+2. In **Admin → Settings → API Keys**, create a key. It is shown once.
+3. Connect an agent, e.g. Claude Code:
+
+   ```bash
+   claude mcp add --transport http blog https://<your-site>/api/mcp \
+     --header "Authorization: Bearer <your-key>"
+   ```
+
+Tools: `create_post` (drafts by default), `add_translation` (you supply the translated text; `es` and `es-ES` both work), `update_post`, `list_posts`, `list_languages`.
+
+Panel keys also work on the REST content routes. `BLOG_WRITE_API_KEY` still works as a legacy key.
