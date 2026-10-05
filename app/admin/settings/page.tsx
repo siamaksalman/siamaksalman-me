@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ArrowLeft, Lock, LockOpen, Eye, EyeOff, ShieldCheck, AlertTriangle } from "lucide-react"
 import Link from "next/link"
+import { ApiKeysCard } from "@/components/admin/api-keys-card"
 
 function PasswordStrength({ password }: { password: string }) {
   const checks = [
@@ -343,6 +344,8 @@ export default function SettingsPage() {
             </form>
           )}
         </div>
+
+        <ApiKeysCard />
 
         {/* Recovery link */}
         <p className="text-center text-xs text-neutral-400 mt-6">
