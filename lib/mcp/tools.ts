@@ -1,0 +1,190 @@
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import { z } from "zod"
+
+import { sql } from "@/lib/db"
+import { normalizeLocale, supportedLocaleList, translationSlug } from "@/lib/mcp/locales"
+import { insertPost } from "@/lib/posts"
+import { SUPPORTED_LANGUAGES } from "@/lib/types"
+
+export type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean }
+
+const ok = (data: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(data, null, 2) }] })
+const fail = (message: string): ToolResult => ({ content: [{ type: "text", text: message }], isError: true })
+
+const DEFAULT_LIST_LIMIT = 50
+
+export const createPostShape = {
+  title: z.string().trim().min(1).describe("Post title"),
+  content: z.string().min(1).describe("Post body in Markdown"),
+  excerpt: z.string().optional().describe("Short summary shown in listings"),
+  slug: z.string().optional().describe("URL slug; generated from the title if omitted"),
+  published: z.boolean().default(false).describe("Publish immediately. Defaults to false (draft)."),
+}
+
+export const addTranslationShape = {
+  post_id: z.string().uuid().describe("ID of the post being translated (from create_post or list_posts)"),
+  locale_code: z.string().min(1).describe("Target language, e.g. 'es' or 'es-ES'. See list_languages."),
+  title: z.string().trim().min(1).describe("Translated title"),
+  content: z.string().min(1).describe("Translated body in Markdown"),
+  excerpt: z.string().optional(),
+  slug: z.string().optional().describe("Translated slug; derived from the title if omitted"),
+  seo_title: z.string().optional(),
+  seo_description: z.string().optional(),
+  seo_keywords: z.array(z.string()).optional(),
+  faq_suggestions: z.array(z.object({ question: z.string(), answer: z.string() })).optional(),
+}
+
+export const updatePostShape = {
+  id: z.string().uuid().describe("Post ID"),
+  title: z.string().trim().min(1).optional(),
+  content: z.string().min(1).optional(),
+  excerpt: z.string().optional(),
+  published: z.boolean().optional().describe("Set true to publish a draft"),
+}
+
+export const listPostsShape = {
+  published: z.boolean().optional().describe("Filter by published state; omit for all posts"),
+  limit: z.number().int().min(1).max(100).optional().describe(`Max posts to return (default ${DEFAULT_LIST_LIMIT})`),
+}
+
+export async function createPost(args: z.infer<z.ZodObject<typeof createPostShape>>) {
+  const post = await insertPost({
+    title: args.title,
+    content: args.content,
+    excerpt: args.excerpt,
+    slug: args.slug,
+    published: args.published,
+  })
+  return ok({ id: post.id, slug: post.slug, published: post.published })
+}
+
+export async function addTranslation(args: z.infer<z.ZodObject<typeof addTranslationShape>>) {
+  const locale = normalizeLocale(args.locale_code)
+  if (!locale) {
+    return fail(`Unsupported locale_code "${args.locale_code}". Supported: ${supportedLocaleList()}`)
+  }
+
+  const [post] = await sql`SELECT id, slug FROM posts WHERE id = ${args.post_id}`
+  if (!post) {
+    return fail(`Post not found: ${args.post_id}`)
+  }
+
+  const slug = translationSlug({ slug: args.slug, title: args.title, baseSlug: post.slug, locale })
+  const faq = args.faq_suggestions ? JSON.stringify(args.faq_suggestions) : null
+
+  const [translation] = await sql`
+    INSERT INTO post_translations
+      (post_id, locale_code, title, content, excerpt, slug, seo_title, seo_description, seo_keywords, faq_suggestions)
+    VALUES
+      (${args.post_id}, ${locale}, ${args.title}, ${args.content}, ${args.excerpt || ""}, ${slug}, ${args.seo_title || null}, ${args.seo_description || null}, ${args.seo_keywords || null}, ${faq})
+    ON CONFLICT (post_id, locale_code)
+    DO UPDATE SET
+      title = ${args.title},
+      content = ${args.content},
+      excerpt = ${args.excerpt || ""},
+      slug = ${slug},
+      seo_title = ${args.seo_title || null},
+      seo_description = ${args.seo_description || null},
+      seo_keywords = ${args.seo_keywords || null},
+      faq_suggestions = ${faq},
+      updated_at = NOW()
+    RETURNING id, post_id, locale_code, slug, updated_at
+  `
+  return ok(translation)
+}
+
+export async function updatePost(args: z.infer<z.ZodObject<typeof updatePostShape>>) {
+  const { id, title, content, excerpt, published } = args
+  if ([title, content, excerpt, published].every((value) => value === undefined)) {
+    return fail("Provide at least one of: title, content, excerpt, published")
+  }
+
+  // COALESCE keeps untouched fields (the REST PATCH route overwrites everything).
+  const [post] = await sql`
+    UPDATE posts
+    SET title = COALESCE(${title ?? null}, title),
+        content = COALESCE(${content ?? null}, content),
+        excerpt = COALESCE(${excerpt ?? null}, excerpt),
+        published = COALESCE(${published ?? null}, published),
+        updated_at = NOW()
+    WHERE id = ${id}
+    RETURNING id, slug, title, published
+  `
+  if (!post) {
+    return fail(`Post not found: ${id}`)
+  }
+  return ok(post)
+}
+
+export async function listPosts(args: z.infer<z.ZodObject<typeof listPostsShape>>) {
+  const published = args.published ?? null
+  const limit = args.limit ?? DEFAULT_LIST_LIMIT
+
+  const posts = await sql`
+    SELECT p.id, p.title, p.slug, p.published, p.created_at,
+           ARRAY(SELECT pt.locale_code FROM post_translations pt WHERE pt.post_id = p.id ORDER BY pt.locale_code) AS locales
+    FROM posts p
+    WHERE (${published}::boolean IS NULL OR p.published = ${published}::boolean)
+    ORDER BY p.created_at DESC
+    LIMIT ${limit}
+  `
+  return ok(posts)
+}
+
+export async function listLanguages() {
+  return ok(SUPPORTED_LANGUAGES.map(({ code, locale, name }) => ({ code, locale, name })))
+}
+
+function safe<A>(name: string, handler: (args: A) => Promise<ToolResult>) {
+  return async (args: A): Promise<ToolResult> => {
+    try {
+      return await handler(args)
+    } catch (error) {
+      console.error(`[v0] MCP tool ${name} failed:`, error)
+      return fail(`${name} failed due to a server error`)
+    }
+  }
+}
+
+export function registerTools(server: McpServer) {
+  server.registerTool(
+    "create_post",
+    {
+      description: "Create a blog post. Defaults to a draft; set published=true to publish immediately.",
+      inputSchema: createPostShape,
+    },
+    safe("create_post", createPost),
+  )
+  server.registerTool(
+    "add_translation",
+    {
+      description: "Add or replace a translation of a post. You supply the translated text; the server only stores it.",
+      inputSchema: addTranslationShape,
+    },
+    safe("add_translation", addTranslation),
+  )
+  server.registerTool(
+    "update_post",
+    {
+      description:
+        "Update fields of an existing post (only the fields you pass change). Use published=true to publish a draft.",
+      inputSchema: updatePostShape,
+    },
+    safe("update_post", updatePost),
+  )
+  server.registerTool(
+    "list_posts",
+    {
+      description: "List posts with the locales that already have translations.",
+      inputSchema: listPostsShape,
+    },
+    safe("list_posts", listPosts),
+  )
+  server.registerTool(
+    "list_languages",
+    {
+      description: "List supported translation languages (code and stored locale).",
+    },
+    safe("list_languages", async () => listLanguages()),
+  )
+}
