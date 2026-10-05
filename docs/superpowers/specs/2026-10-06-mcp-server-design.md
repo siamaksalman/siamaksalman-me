@@ -19,7 +19,7 @@ Let agents (Claude Code, Claude.ai connectors, cloud/scheduled agents) publish b
 
 ```
 agent ──HTTP + Bearer key──> app/api/mcp/route.ts (mcp-handler, stateless)
-                                  │  auth: lib/mcp/auth.ts (verifyApiKey)
+                                  │  auth: requireApiKeyAccess (lib/content-auth.ts)
                                   ▼
                            lib/mcp/tools.ts (zod schemas + handlers)
                                   ▼
@@ -30,7 +30,7 @@ Admin panel:
 
 ```
 settings page ──> components/admin/api-keys-card.tsx
-              ──> /api/admin/api-keys (GET list, POST create, DELETE revoke; session-only)
+              ──> /api/admin/api-keys (GET list, POST create; session-only) and /api/admin/api-keys/[id] (DELETE revoke; session-only)
               ──> lib/api-keys.ts ──> api_keys table
 ```
 
@@ -56,7 +56,7 @@ Migration: `scripts/migrate-api-keys.js` + `migrate:api-keys` npm script, follow
 
 - Format: `blog_` + 32 random bytes, base64url.
 - Only the SHA-256 hash is stored. The full key is returned once, at creation, and never retrievable again.
-- Verification hashes the presented key, looks up by `key_hash` where `revoked_at IS NULL`, and compares in constant time.
+- Verification hashes the presented key, looks up by `key_hash` where `revoked_at IS NULL` (SHA-256 hash equality; the hash is preimage-resistant, so timing leaks nothing useful).
 - `last_used_at` is updated on success (best-effort; failure to update must not fail the request).
 
 ## Auth path
