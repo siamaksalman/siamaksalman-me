@@ -1,0 +1,11 @@
+# pnpm 11 blocks dependency install scripts unless decided here.
+# All false = keep the current behavior (scripts are skipped). Each package
+# ships prebuilt binaries via optional platform dependencies, and the app
+# builds and tests without running these scripts.
+allowBuilds:
+  '@tailwindcss/oxide': false
+  esbuild: false
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false
+  unrs-resolver: false
