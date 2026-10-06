@@ -94,6 +94,13 @@ describe("addTranslation", () => {
     expect(valuesOf(1)).toContain("my-post-ar")
   })
 
+  it.each([["en"], ["EN"], [" en "]])("rejects the base language %j and points to update_post", async (locale) => {
+    const result = await addTranslation({ ...args, locale_code: locale })
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toContain("update_post")
+    expect(sqlMock).not.toHaveBeenCalled()
+  })
+
   it("rejects an unsupported locale and lists valid ones without touching the DB", async () => {
     const result = await addTranslation({ ...args, locale_code: "xx" })
     expect(result.isError).toBe(true)
@@ -154,10 +161,11 @@ describe("listPosts", () => {
 })
 
 describe("listLanguages", () => {
-  it("returns code, locale and name for all supported languages", async () => {
+  it("returns code, locale and name for translation languages, excluding the base language", async () => {
     const languages = JSON.parse(textOf(await listLanguages()))
     expect(languages).toContainEqual({ code: "es", locale: "es-ES", name: "Español" })
-    expect(languages).toHaveLength(10)
+    expect(languages.map((l: { code: string }) => l.code)).not.toContain("en")
+    expect(languages).toHaveLength(9)
   })
 })
 

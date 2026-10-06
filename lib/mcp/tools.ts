@@ -59,6 +59,10 @@ export async function createPost(args: z.infer<z.ZodObject<typeof createPostShap
 }
 
 export async function addTranslation(args: z.infer<z.ZodObject<typeof addTranslationShape>>) {
+  if (args.locale_code.trim().toLowerCase() === "en") {
+    return fail("en is the original language of every post and cannot be a translation. Use update_post to edit the post itself.")
+  }
+
   const locale = normalizeLocale(args.locale_code)
   if (!locale) {
     return fail(`Unsupported locale_code "${args.locale_code}". Supported: ${supportedLocaleList()}`)
@@ -132,7 +136,9 @@ export async function listPosts(args: z.infer<z.ZodObject<typeof listPostsShape>
 }
 
 export async function listLanguages() {
-  return ok(SUPPORTED_LANGUAGES.map(({ code, locale, name }) => ({ code, locale, name })))
+  return ok(
+    SUPPORTED_LANGUAGES.filter((lang) => lang.locale !== "en").map(({ code, locale, name }) => ({ code, locale, name })),
+  )
 }
 
 function safe<A>(name: string, handler: (args: A) => Promise<ToolResult>) {
@@ -183,7 +189,7 @@ export function registerTools(server: McpServer) {
   server.registerTool(
     "list_languages",
     {
-      description: "List supported translation languages (code and stored locale).",
+      description: "List supported translation languages (code and stored locale). English is the base language, not a translation target.",
     },
     safe("list_languages", async () => listLanguages()),
   )

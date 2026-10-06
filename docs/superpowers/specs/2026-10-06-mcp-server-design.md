@@ -85,12 +85,13 @@ Migration: `scripts/migrate-api-keys.js` + `migrate:api-keys` npm script, follow
 | `add_translation` | post_id, locale_code, title, content, excerpt?, slug?, seo_title?, seo_description?, seo_keywords?, faq_suggestions? | upserts into `post_translations` on `(post_id, locale_code)`, same semantics as the REST route |
 | `update_post` | id, title?, content?, excerpt?, published? | partial update; used to publish drafts |
 | `list_posts` | published?, limit? | id, title, slug, published, and locales with translations (drafts included) |
-| `list_languages` | none | supported language codes from `SUPPORTED_LANGUAGES` |
+| `list_languages` | none | translation language codes from `SUPPORTED_LANGUAGES`, excluding `en` (the base language) |
 
 ### Behaviors that need care
 
 - **Locale normalization:** translations are stored by locale (`es-ES`, `pt-BR`), but agents will likely send short codes (`es`). `add_translation` accepts either form, normalizes against `SUPPORTED_LANGUAGES`, and rejects unknown values with an error listing valid codes.
 - **Non-Latin slugs:** `slugifyPostTitle` strips non-ASCII, so ar/zh/ja/ko titles collapse to the fallback `post`. When a translation slug is not supplied (or slugifies to the fallback), default to `<base-post-slug>-<lang>`.
+- **Base language:** `en` is the original language of every post and is never a translation target (the admin UI, public routes and sitemap all assume this). `add_translation` rejects it and points to `update_post`.
 - **Missing post:** `add_translation` / `update_post` return a clear "post not found" error rather than a DB foreign-key failure.
 
 ## Errors

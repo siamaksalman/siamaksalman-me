@@ -11,22 +11,21 @@ describe("normalizeLocale", () => {
     ["ES-es", "es-ES"],
     ["pt_br", "pt-BR"],
     [" ar ", "ar-SA"],
-    ["en", "en"],
     ["ja", "ja-JP"],
   ])("maps %j to %j", (input, expected) => {
     expect(normalizeLocale(input)).toBe(expected)
   })
 
-  it.each([["xx"], [""], ["   "], ["es-MX"], ["english"]])("returns null for %j", (input) => {
+  it.each([["xx"], [""], ["   "], ["es-MX"], ["english"], ["en"]])("returns null for %j", (input) => {
     expect(normalizeLocale(input)).toBeNull()
   })
 })
 
 describe("supportedLocaleList", () => {
-  it("lists every locale with its short code", () => {
+  it("lists every translation locale with its short code, excluding the base language", () => {
     const list = supportedLocaleList()
     expect(list).toContain("es-ES (es)")
-    expect(list).toContain("en")
+    expect(list.split(", ")).not.toContain("en")
     expect(list).toContain("ko-KR (ko)")
   })
 })
