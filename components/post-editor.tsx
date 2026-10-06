@@ -11,6 +11,14 @@ import { Switch } from "@/components/ui/switch"
 import { useToast } from "@/hooks/use-toast"
 import { TranslationManager } from "@/components/translation-manager"
 
+export interface PostEditorData {
+  id?: string
+  title: string
+  content: string
+  excerpt: string
+  published: boolean
+}
+
 interface PostEditorProps {
   initialData?: {
     id?: string
@@ -19,7 +27,7 @@ interface PostEditorProps {
     excerpt: string
     published: boolean
   }
-  onSave: (data: any) => Promise<void>
+  onSave: (data: PostEditorData) => Promise<void>
   onCancel: () => void
 }
 

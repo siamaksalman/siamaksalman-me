@@ -11,6 +11,8 @@ function getSqlClient() {
   return client
 }
 
+// Row shapes are untyped across the app, so the tagged template stays loosely typed.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const sql: any = (strings: TemplateStringsArray, ...values: unknown[]) => {
   return getSqlClient()(strings, ...values)
 }

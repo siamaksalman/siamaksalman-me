@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from "react"
 import { Check, Copy, KeyRound } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -49,24 +49,36 @@ export function ApiKeysCard() {
   const [newKey, setNewKey] = useState<string | null>(null)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [error, setError] = useState("")
-  const [endpoint, setEndpoint] = useState("https://<your-site>/api/mcp")
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  )
+  const endpoint = `${origin || "https://<your-site>"}/api/mcp`
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch("/api/admin/api-keys")
-      if (!res.ok) throw new Error("Failed to load API keys")
-      setKeys(await res.json())
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load API keys")
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const [reloadKey, setReloadKey] = useState(0)
+  const reload = useCallback(() => setReloadKey((key) => key + 1), [])
 
   useEffect(() => {
-    setEndpoint(`${window.location.origin}/api/mcp`)
-    load()
-  }, [load])
+    let cancelled = false
+    fetch("/api/admin/api-keys")
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load API keys")
+        return res.json()
+      })
+      .then((data) => {
+        if (!cancelled) setKeys(data)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load API keys")
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [reloadKey])
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault()
@@ -82,7 +94,7 @@ export function ApiKeysCard() {
       if (!res.ok) throw new Error(data.error || "Failed to create API key")
       setNewKey(data.key)
       setName("")
-      await load()
+      reload()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create API key")
     } finally {
@@ -100,7 +112,7 @@ export function ApiKeysCard() {
       const res = await fetch(`/api/admin/api-keys/${id}`, { method: "DELETE" })
       if (!res.ok) throw new Error((await res.json()).error || "Failed to revoke API key")
       setConfirmingId(null)
-      await load()
+      reload()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to revoke API key")
     }

@@ -3,6 +3,7 @@
 import type React from "react"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -166,9 +167,9 @@ export default function RecoverPage() {
 
         <p className="text-center text-neutral-600 text-xs mt-6">
           Remember your password?{" "}
-          <a href="/login" className="text-neutral-400 hover:text-white transition-colors">
+          <Link href="/login" className="text-neutral-400 hover:text-white transition-colors">
             Back to login
-          </a>
+          </Link>
         </p>
       </div>
     </div>

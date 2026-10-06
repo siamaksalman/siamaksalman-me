@@ -10,7 +10,7 @@ export default function NotFound() {
           <CardTitle className="text-2xl">404 - Post Not Found</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-muted-foreground">The blog post you're looking for doesn't exist or has been removed.</p>
+          <p className="text-muted-foreground">The blog post you&apos;re looking for doesn&apos;t exist or has been removed.</p>
           <Link href="/">
             <Button>Return Home</Button>
           </Link>
