@@ -1,5 +1,6 @@
 import Image from "next/image"
 import { sql } from "@/lib/db"
+import type { Post } from "@/lib/types"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { TranslatedPostList } from "@/components/translated-post-list"
@@ -192,7 +193,7 @@ export default async function HomePage() {
         "Writing on technology, leadership, and building things that matter.",
       url: `${baseUrl}/#posts`,
       author: { "@id": `${baseUrl}/#person` },
-      blogPost: posts.map((post: any) => ({
+      blogPost: posts.map((post: Post) => ({
         "@type": "BlogPosting",
         headline: post.title,
         description: post.excerpt,

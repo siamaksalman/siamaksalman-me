@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge"
 import { Loader2, Globe, Trash2, Languages, Sparkles, MapPin } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
-import { SUPPORTED_LANGUAGES } from "@/lib/types"
+import { SUPPORTED_LANGUAGES, type PostTranslation } from "@/lib/types"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 interface FaqSuggestion {
@@ -39,11 +39,10 @@ export function TranslationManager({
   originalContent,
   originalExcerpt,
 }: TranslationManagerProps) {
-  const [translations, setTranslations] = useState<any[]>([])
+  const [translations, setTranslations] = useState<PostTranslation[]>([])
   const [selectedLocale, setSelectedLocale] = useState("")
   const [translating, setTranslating] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [loading, setLoading] = useState(true)
   const [analyzingSeo, setAnalyzingSeo] = useState(false)
   const [seoAnalysis, setSeoAnalysis] = useState<SeoAnalysis | null>(null)
 
@@ -58,21 +57,21 @@ export function TranslationManager({
 
   const { toast } = useToast()
 
-  useEffect(() => {
-    fetchTranslations()
-  }, [postId])
+  const [reloadKey, setReloadKey] = useState(0)
+  const fetchTranslations = useCallback(async () => setReloadKey((key) => key + 1), [])
 
-  const fetchTranslations = async () => {
-    try {
-      const res = await fetch(`/api/posts/${postId}/translations`)
-      const data = await res.json()
-      setTranslations(data)
-    } catch (error) {
-      console.error("[v0] Failed to fetch translations:", error)
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    let cancelled = false
+    fetch(`/api/posts/${postId}/translations`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setTranslations(data)
+      })
+      .catch((error) => console.error("[v0] Failed to fetch translations:", error))
+    return () => {
+      cancelled = true
     }
-  }
+  }, [postId, reloadKey])
 
   const loadTranslation = (locale: string) => {
     const translation = translations.find((t) => t.locale_code === locale)
@@ -411,7 +410,7 @@ export function TranslationManager({
 
                 {!seoAnalysis && !analyzingSeo && (
                   <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                    Click "Analyze SEO" to get Gemini keyword, FAQ, and geo region suggestions
+                    Click &quot;Analyze SEO&quot; to get Gemini keyword, FAQ, and geo region suggestions
                   </div>
                 )}
 

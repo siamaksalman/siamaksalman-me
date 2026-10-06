@@ -41,10 +41,7 @@ export function TranslatedPostList({ initialPosts }: { initialPosts: Post[] }) {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (currentLang === "en") {
-      setTranslations({})
-      return
-    }
+    if (currentLang === "en") return
 
     const fetchTranslations = async () => {
       setLoading(true)
@@ -69,6 +66,8 @@ export function TranslatedPostList({ initialPosts }: { initialPosts: Post[] }) {
     fetchTranslations()
   }, [currentLang, posts])
 
+  const activeTranslations = currentLang === "en" ? {} : translations
+
   if (posts.length === 0) {
     return (
       <div className="border-t border-border py-16 text-center">
@@ -80,7 +79,7 @@ export function TranslatedPostList({ initialPosts }: { initialPosts: Post[] }) {
   return (
     <div className="border-t border-border">
       {posts.map((post, index) => {
-        const translation = translations[post.id]
+        const translation = activeTranslations[post.id]
         const displayTitle = translation?.title || post.title
         const displayExcerpt = translation?.excerpt || post.excerpt
         const displaySlug = post.slug

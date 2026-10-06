@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import type { Post } from "@/lib/types"
-import { PostEditor } from "@/components/post-editor"
+import { PostEditor, type PostEditorData } from "@/components/post-editor"
 import { PostList } from "@/components/post-list"
 import { Button } from "@/components/ui/button"
 import { Plus, LogOut, Settings } from "lucide-react"
@@ -16,24 +16,26 @@ export default function AdminPage() {
   const [editing, setEditing] = useState<Post | null>(null)
   const [creating, setCreating] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [reloadKey, setReloadKey] = useState(0)
+  const fetchPosts = () => setReloadKey((key) => key + 1)
 
   useEffect(() => {
-    fetchPosts()
-  }, [])
-
-  const fetchPosts = async () => {
-    try {
-      const res = await fetch("/api/posts")
-      const data = await res.json()
-      setPosts(data)
-    } catch (error) {
-      console.error("[v0] Failed to fetch posts:", error)
-    } finally {
-      setLoading(false)
+    let cancelled = false
+    fetch("/api/posts")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setPosts(data)
+      })
+      .catch((error) => console.error("[v0] Failed to fetch posts:", error))
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
     }
-  }
+  }, [reloadKey])
 
-  const handleCreate = async (data: any) => {
+  const handleCreate = async (data: PostEditorData) => {
     const res = await fetch("/api/posts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -45,7 +47,7 @@ export default function AdminPage() {
     }
   }
 
-  const handleUpdate = async (data: any) => {
+  const handleUpdate = async (data: PostEditorData) => {
     if (!editing) return
     const res = await fetch(`/api/posts/${editing.id}`, {
       method: "PATCH",
