@@ -45,3 +45,19 @@ Agents can publish posts (and translations) through a remote MCP endpoint at `/a
 Tools: `create_post` (drafts by default), `add_translation` (you supply the translated text; `es` and `es-ES` both work), `update_post`, `list_posts`, `list_languages`.
 
 Panel keys also work on the REST content routes. `BLOG_WRITE_API_KEY` still works as a legacy key.
+
+### OAuth (for clients that only support OAuth, e.g. Grok)
+
+`/api/mcp` also accepts OAuth access tokens (authorization code + PKCE). Requires a real `JWT_SECRET`. In the client's custom connector dialog:
+
+| Field | Value |
+|-------|-------|
+| Server URL | `https://<your-site>/api/mcp` |
+| Client ID | `blog-mcp` |
+| Client Secret | leave empty |
+| Authorization Endpoint | `https://<your-site>/oauth/authorize` |
+| Token Endpoint | `https://<your-site>/api/oauth/token` |
+| Scopes | `mcp` |
+| Token Auth Method | `none (PKCE only)` |
+
+Connecting opens a consent page; log in as admin and approve. Access tokens last 1 hour and refresh automatically for 30 days. Tokens are stateless and cannot be revoked individually; rotating `JWT_SECRET` invalidates all of them (and admin sessions). Optionally restrict callbacks with `OAUTH_REDIRECT_URIS` (comma-separated, exact match).
