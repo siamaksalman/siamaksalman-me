@@ -29,6 +29,7 @@ const insertPostMock = vi.mocked(insertPost)
 
 const valuesOf = (call: number) => sqlMock.mock.calls[call].slice(1)
 const textOf = (result: { content: { text: string }[] }) => result.content[0].text
+const seo = { seo_title: "Hello", seo_description: "A greeting.", seo_keywords: ["a", "b", "c"] }
 const UUID = "123e4567-e89b-12d3-a456-426614174000"
 
 beforeEach(() => {
@@ -39,9 +40,19 @@ beforeEach(() => {
 describe("input schemas", () => {
   it("create_post trims, rejects blank title, and defaults published to false", () => {
     const schema = z.object(createPostShape)
-    expect(schema.parse({ title: "  Hi  ", content: "body" })).toMatchObject({ title: "Hi", published: false })
-    expect(schema.safeParse({ title: "   ", content: "body" }).success).toBe(false)
-    expect(schema.safeParse({ title: "Hi", content: "" }).success).toBe(false)
+    expect(schema.parse({ title: "  Hi  ", content: "body", ...seo })).toMatchObject({ title: "Hi", published: false })
+    expect(schema.safeParse({ title: "   ", content: "body", ...seo }).success).toBe(false)
+    expect(schema.safeParse({ title: "Hi", content: "", ...seo }).success).toBe(false)
+  })
+
+  it("create_post requires SEO fields and enforces length limits", () => {
+    const schema = z.object(createPostShape)
+    const base = { title: "Hi", content: "body" }
+    expect(schema.safeParse(base).success).toBe(false)
+    expect(schema.safeParse({ ...base, ...seo }).success).toBe(true)
+    expect(schema.safeParse({ ...base, ...seo, seo_title: "x".repeat(61) }).success).toBe(false)
+    expect(schema.safeParse({ ...base, ...seo, seo_description: "x".repeat(161) }).success).toBe(false)
+    expect(schema.safeParse({ ...base, ...seo, seo_keywords: ["only", "two"] }).success).toBe(false)
   })
 
   it("add_translation requires a UUID post_id", () => {
@@ -79,8 +90,8 @@ describe("input schemas", () => {
 describe("createPost", () => {
   it("creates a draft by default and returns id/slug/published", async () => {
     insertPostMock.mockResolvedValue({ id: UUID, slug: "hello", published: false } as never)
-    const result = await createPost({ title: "Hello", content: "body", published: false })
-    expect(insertPostMock).toHaveBeenCalledWith(expect.objectContaining({ title: "Hello", published: false }))
+    const result = await createPost({ title: "Hello", content: "body", published: false, ...seo })
+    expect(insertPostMock).toHaveBeenCalledWith(expect.objectContaining({ title: "Hello", published: false, ...seo }))
     expect(JSON.parse(textOf(result))).toEqual({ id: UUID, slug: "hello", published: false })
     expect(result.isError).toBeUndefined()
   })
@@ -142,14 +153,21 @@ describe("updatePost", () => {
     sqlMock.mockResolvedValueOnce([{ id: UUID, slug: "s", title: "T", published: true }])
     const result = await updatePost({ id: UUID, published: true })
     expect(String(sqlMock.mock.calls[0][0])).toContain("COALESCE")
-    expect(valuesOf(0)).toEqual([null, null, null, true, null, UUID])
+    expect(valuesOf(0)).toEqual([null, null, null, true, null, null, null, null, null, UUID])
     expect(JSON.parse(textOf(result)).published).toBe(true)
+  })
+
+  it("updates SEO fields alone", async () => {
+    sqlMock.mockResolvedValueOnce([{ id: UUID }])
+    const result = await updatePost({ id: UUID, seo_title: "New", seo_keywords: ["a", "b", "c"] })
+    expect(result.isError).toBeUndefined()
+    expect(valuesOf(0)).toEqual([null, null, null, null, null, "New", null, ["a", "b", "c"], null, UUID])
   })
 
   it("allows clearing the excerpt with an empty string", async () => {
     sqlMock.mockResolvedValueOnce([{ id: UUID }])
     await updatePost({ id: UUID, excerpt: "" })
-    expect(valuesOf(0)).toEqual([null, null, "", null, null, UUID])
+    expect(valuesOf(0)).toEqual([null, null, "", null, null, null, null, null, null, UUID])
   })
 
   it("returns an error when the post does not exist", async () => {
@@ -163,7 +181,7 @@ describe("updatePost", () => {
     const result = await updatePost({ id: UUID, slug: "  My New URL!  " })
     expect(String(sqlMock.mock.calls[0][0])).toContain("id <>")
     expect(valuesOf(0)).toEqual(["my-new-url", UUID])
-    expect(valuesOf(1)).toEqual([null, null, null, null, "my-new-url", UUID])
+    expect(valuesOf(1)).toEqual([null, null, null, null, "my-new-url", null, null, null, null, UUID])
     expect(JSON.parse(textOf(result)).slug).toBe("my-new-url")
   })
 

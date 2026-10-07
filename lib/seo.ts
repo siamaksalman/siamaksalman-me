@@ -52,7 +52,9 @@ export function buildArticleSchema(
   locale?: string,
 ) {
   const title = translation?.title || post.title
-  const description = translation?.seo_description || translation?.excerpt || post.excerpt
+  const description = translation
+    ? translation.seo_description || translation.excerpt || post.excerpt
+    : post.seo_description || post.excerpt
   const url = translation && locale
     ? `${baseUrl}/${locale}/posts/${post.slug}`
     : `${baseUrl}/posts/${post.slug}`

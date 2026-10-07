@@ -51,15 +51,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     baseUrl,
   )
 
+  const metaTitle = post.seo_title || post.title
+  const metaDescription = post.seo_description || post.excerpt
+
   return {
-    title: post.title,
-    description: post.excerpt,
+    title: metaTitle,
+    description: metaDescription,
     keywords: post.seo_keywords || [],
     authors: [{ name: "Siamak Salman" }],
     openGraph: {
       type: "article",
-      title: post.title,
-      description: post.excerpt,
+      title: metaTitle,
+      description: metaDescription,
       url: postUrl,
       publishedTime: post.created_at,
       modifiedTime: post.updated_at || post.created_at,
@@ -76,8 +79,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
     twitter: {
       card: "summary_large_image",
-      title: post.title,
-      description: post.excerpt,
+      title: metaTitle,
+      description: metaDescription,
       creator: "@siamaksalman",
     },
     alternates: {
