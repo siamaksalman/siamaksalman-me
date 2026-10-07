@@ -9,6 +9,19 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card } from "@/components/ui/card"
 
+// Same-origin paths only, so ?next= can't bounce a login to another site.
+function safeNextPath() {
+  const next = new URLSearchParams(window.location.search).get("next")
+  if (!next || /[\x00-\x1f\\]/.test(next)) return null
+  try {
+    const url = new URL(next, window.location.origin)
+    if (url.origin !== window.location.origin) return null
+    return url.pathname + url.search + url.hash
+  } catch {
+    return null
+  }
+}
+
 export default function LoginPage() {
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
@@ -36,7 +49,7 @@ export default function LoginPage() {
         return
       }
 
-      router.push("/admin")
+      router.push(safeNextPath() ?? "/admin")
       router.refresh()
     } catch {
       setError("An error occurred. Please try again.")

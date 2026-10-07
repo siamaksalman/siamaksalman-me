@@ -4,15 +4,15 @@ const mcpHandler = vi.hoisted(() => vi.fn())
 
 vi.mock("mcp-handler", () => ({ createMcpHandler: vi.fn(() => mcpHandler) }))
 vi.mock("@/lib/mcp/tools", () => ({ registerTools: vi.fn() }))
-vi.mock("@/lib/content-auth", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/content-auth")>("@/lib/content-auth")
-  return { ...actual, requireApiKeyAccess: vi.fn() }
+vi.mock("@/lib/oauth", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/oauth")>("@/lib/oauth")
+  return { ...actual, requireMcpAccess: vi.fn() }
 })
 
-import { requireApiKeyAccess } from "@/lib/content-auth"
+import { requireMcpAccess } from "@/lib/oauth"
 import { DELETE, GET, POST } from "@/app/api/mcp/route"
 
-const accessMock = vi.mocked(requireApiKeyAccess)
+const accessMock = vi.mocked(requireMcpAccess)
 const rpc = () => new Request("http://x/api/mcp", { method: "POST", body: "{}" })
 
 beforeEach(() => {
@@ -29,6 +29,9 @@ describe("/api/mcp auth gate", () => {
     accessMock.mockResolvedValue(null)
     const res = await method(rpc())
     expect(res.status).toBe(401)
+    expect(res.headers.get("www-authenticate")).toBe(
+      'Bearer resource_metadata="http://x/.well-known/oauth-protected-resource"',
+    )
     expect(mcpHandler).not.toHaveBeenCalled()
   })
 

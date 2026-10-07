@@ -25,6 +25,14 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Consent page must never be framed (clickjacking the Approve button).
+        source: "/oauth/authorize",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      {
         source: "/posts/:path*",
         headers: [
           { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },

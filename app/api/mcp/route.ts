@@ -1,6 +1,7 @@
 import { createMcpHandler } from "mcp-handler"
 
-import { requireApiKeyAccess, unauthorized } from "@/lib/content-auth"
+import { unauthorized } from "@/lib/content-auth"
+import { getOrigin, requireMcpAccess } from "@/lib/oauth"
 import { registerTools } from "@/lib/mcp/tools"
 
 export const maxDuration = 60
@@ -13,11 +14,14 @@ const mcpHandler = createMcpHandler(
   { basePath: "/api", maxDuration: 60, disableSse: true },
 )
 
-// API keys only: no session cookie, 401 before any MCP processing.
+// API keys or OAuth access tokens: no session cookie, 401 before any MCP processing.
 async function handler(request: Request) {
-  const access = await requireApiKeyAccess(request)
+  const access = await requireMcpAccess(request)
   if (!access) {
-    return unauthorized()
+    const origin = getOrigin(request.headers, request.url)
+    const response = unauthorized()
+    response.headers.set("WWW-Authenticate", `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"`)
+    return response
   }
 
   return mcpHandler(request)
