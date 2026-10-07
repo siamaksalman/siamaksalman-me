@@ -5,6 +5,10 @@ export interface Post {
   excerpt: string
   content: string
   published: boolean
+  seo_title?: string | null
+  seo_description?: string | null
+  seo_keywords?: string[] | null
+  faq_suggestions?: Array<{ question: string; answer: string }> | null
   created_at: string
   updated_at: string
 }
@@ -14,6 +18,10 @@ export interface CreatePostInput {
   content: string
   excerpt?: string
   published?: boolean
+  seo_title?: string
+  seo_description?: string
+  seo_keywords?: string[]
+  faq_suggestions?: Array<{ question: string; answer: string }>
 }
 
 export interface UpdatePostInput {
