@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { sql } from "@/lib/db"
 import { normalizeLocale, supportedLocaleList, translationSlug } from "@/lib/mcp/locales"
-import { insertPost } from "@/lib/posts"
+import { insertPost, slugifyPostTitle } from "@/lib/posts"
 import { SUPPORTED_LANGUAGES } from "@/lib/types"
 
 export type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean }
@@ -40,6 +40,11 @@ export const updatePostShape = {
   content: z.string().min(1).optional(),
   excerpt: z.string().optional(),
   published: z.boolean().optional().describe("Set true to publish a draft"),
+  slug: z.string().trim().min(1).optional().describe("New URL slug (normalized; must be unused). Changing it breaks the old URL."),
+}
+
+export const getPostShape = {
+  id: z.string().uuid().describe("Post ID (from create_post or list_posts)"),
 }
 
 export const listPostsShape = {
@@ -99,8 +104,20 @@ export async function addTranslation(args: z.infer<z.ZodObject<typeof addTransla
 
 export async function updatePost(args: z.infer<z.ZodObject<typeof updatePostShape>>) {
   const { id, title, content, excerpt, published } = args
-  if ([title, content, excerpt, published].every((value) => value === undefined)) {
-    return fail("Provide at least one of: title, content, excerpt, published")
+  if ([title, content, excerpt, published, args.slug].every((value) => value === undefined)) {
+    return fail("Provide at least one of: title, content, excerpt, published, slug")
+  }
+
+  let slug: string | null = null
+  if (args.slug !== undefined) {
+    slug = slugifyPostTitle(args.slug, "")
+    if (!slug) {
+      return fail("slug must contain letters or numbers")
+    }
+    const taken = await sql`SELECT 1 FROM posts WHERE slug = ${slug} AND id <> ${id} LIMIT 1`
+    if (taken.length > 0) {
+      return fail(`Slug already in use by another post: ${slug}`)
+    }
   }
 
   // COALESCE keeps untouched fields (the REST PATCH route overwrites everything).
@@ -110,6 +127,7 @@ export async function updatePost(args: z.infer<z.ZodObject<typeof updatePostShap
         content = COALESCE(${content ?? null}, content),
         excerpt = COALESCE(${excerpt ?? null}, excerpt),
         published = COALESCE(${published ?? null}, published),
+        slug = COALESCE(${slug}, slug),
         updated_at = NOW()
     WHERE id = ${id}
     RETURNING id, slug, title, published
@@ -118,6 +136,25 @@ export async function updatePost(args: z.infer<z.ZodObject<typeof updatePostShap
     return fail(`Post not found: ${id}`)
   }
   return ok(post)
+}
+
+export async function getPost(args: z.infer<z.ZodObject<typeof getPostShape>>) {
+  const [post] = await sql`
+    SELECT id, title, slug, content, excerpt, published, created_at, updated_at
+    FROM posts
+    WHERE id = ${args.id}
+  `
+  if (!post) {
+    return fail(`Post not found: ${args.id}`)
+  }
+
+  const translations = await sql`
+    SELECT locale_code, title, slug, content, excerpt, seo_title, seo_description, seo_keywords, faq_suggestions, updated_at
+    FROM post_translations
+    WHERE post_id = ${args.id}
+    ORDER BY locale_code
+  `
+  return ok({ ...post, translations })
 }
 
 export async function listPosts(args: z.infer<z.ZodObject<typeof listPostsShape>>) {
@@ -173,10 +210,18 @@ export function registerTools(server: McpServer) {
     "update_post",
     {
       description:
-        "Update fields of an existing post (only the fields you pass change). Use published=true to publish a draft.",
+        "Update fields of an existing post (only the fields you pass change), including its slug. Use published=true to publish a draft. Call get_post first to see the current content.",
       inputSchema: updatePostShape,
     },
     safe("update_post", updatePost),
+  )
+  server.registerTool(
+    "get_post",
+    {
+      description: "Get one post in full (content, slug, status) with all of its translations. Use before editing.",
+      inputSchema: getPostShape,
+    },
+    safe("get_post", getPost),
   )
   server.registerTool(
     "list_posts",
