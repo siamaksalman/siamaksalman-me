@@ -42,7 +42,7 @@ Agents can publish posts (and translations) through a remote MCP endpoint at `/a
      --header "Authorization: Bearer <your-key>"
    ```
 
-Tools: `create_post` (drafts by default), `add_translation` (you supply the translated text; `es` and `es-ES` both work), `update_post`, `list_posts`, `list_languages`.
+Tools: `create_post` (drafts by default), `add_translation` (you supply the translated text; `es` and `es-ES` both work), `update_post` (title, content, excerpt, published, slug), `get_post` (full post plus all translations, use before editing), `list_posts`, `list_languages`.
 
 Panel keys also work on the REST content routes. `BLOG_WRITE_API_KEY` still works as a legacy key.
 

@@ -14,6 +14,8 @@ import {
   addTranslationShape,
   createPost,
   createPostShape,
+  getPost,
+  getPostShape,
   listLanguages,
   listPosts,
   listPostsShape,
@@ -51,6 +53,18 @@ describe("input schemas", () => {
 
   it("update_post requires a UUID id", () => {
     expect(z.object(updatePostShape).safeParse({ id: "1", title: "x" }).success).toBe(false)
+  })
+
+  it("update_post accepts a slug but rejects a blank one", () => {
+    const schema = z.object(updatePostShape)
+    expect(schema.safeParse({ id: UUID, slug: "new-url" }).success).toBe(true)
+    expect(schema.safeParse({ id: UUID, slug: "   " }).success).toBe(false)
+  })
+
+  it("get_post requires a UUID id", () => {
+    const schema = z.object(getPostShape)
+    expect(schema.safeParse({ id: "1" }).success).toBe(false)
+    expect(schema.safeParse({ id: UUID }).success).toBe(true)
   })
 
   it("list_posts bounds limit to 1..100", () => {
@@ -128,20 +142,73 @@ describe("updatePost", () => {
     sqlMock.mockResolvedValueOnce([{ id: UUID, slug: "s", title: "T", published: true }])
     const result = await updatePost({ id: UUID, published: true })
     expect(String(sqlMock.mock.calls[0][0])).toContain("COALESCE")
-    expect(valuesOf(0)).toEqual([null, null, null, true, UUID])
+    expect(valuesOf(0)).toEqual([null, null, null, true, null, UUID])
     expect(JSON.parse(textOf(result)).published).toBe(true)
   })
 
   it("allows clearing the excerpt with an empty string", async () => {
     sqlMock.mockResolvedValueOnce([{ id: UUID }])
     await updatePost({ id: UUID, excerpt: "" })
-    expect(valuesOf(0)).toEqual([null, null, "", null, UUID])
+    expect(valuesOf(0)).toEqual([null, null, "", null, null, UUID])
   })
 
   it("returns an error when the post does not exist", async () => {
     sqlMock.mockResolvedValueOnce([])
     const result = await updatePost({ id: UUID, title: "x" })
     expect(result.isError).toBe(true)
+  })
+
+  it("normalizes a new slug, checks it is free for other posts, then updates", async () => {
+    sqlMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: UUID, slug: "my-new-url", title: "T", published: false }])
+    const result = await updatePost({ id: UUID, slug: "  My New URL!  " })
+    expect(String(sqlMock.mock.calls[0][0])).toContain("id <>")
+    expect(valuesOf(0)).toEqual(["my-new-url", UUID])
+    expect(valuesOf(1)).toEqual([null, null, null, null, "my-new-url", UUID])
+    expect(JSON.parse(textOf(result)).slug).toBe("my-new-url")
+  })
+
+  it("refuses a slug already used by another post without updating", async () => {
+    sqlMock.mockResolvedValueOnce([{ "?column?": 1 }])
+    const result = await updatePost({ id: UUID, slug: "taken" })
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toContain("taken")
+    expect(sqlMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("refuses a slug with no letters or numbers", async () => {
+    const result = await updatePost({ id: UUID, slug: "!!!" })
+    expect(result.isError).toBe(true)
+    expect(sqlMock).not.toHaveBeenCalled()
+  })
+})
+
+describe("getPost", () => {
+  it("returns the full post with its translations", async () => {
+    sqlMock
+      .mockResolvedValueOnce([{ id: UUID, title: "T", slug: "t", content: "body", excerpt: "", published: true }])
+      .mockResolvedValueOnce([{ locale_code: "es-ES", title: "Tt", slug: "tt", content: "cuerpo" }])
+    const result = await getPost({ id: UUID })
+    expect(result.isError).toBeUndefined()
+    expect(valuesOf(0)).toEqual([UUID])
+    expect(valuesOf(1)).toEqual([UUID])
+    expect(JSON.parse(textOf(result))).toMatchObject({
+      id: UUID,
+      content: "body",
+      translations: [{ locale_code: "es-ES", content: "cuerpo" }],
+    })
+  })
+
+  it("returns an empty translations list when there are none", async () => {
+    sqlMock.mockResolvedValueOnce([{ id: UUID }]).mockResolvedValueOnce([])
+    expect(JSON.parse(textOf(await getPost({ id: UUID }))).translations).toEqual([])
+  })
+
+  it("returns an error without a second query when the post does not exist", async () => {
+    sqlMock.mockResolvedValueOnce([])
+    const result = await getPost({ id: UUID })
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toContain(UUID)
+    expect(sqlMock).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -177,8 +244,15 @@ describe("registerTools", () => {
     return tools
   }
 
-  it("registers the five v1 tools", () => {
-    expect([...capture().keys()].sort()).toEqual(["add_translation", "create_post", "list_languages", "list_posts", "update_post"])
+  it("registers the tool set", () => {
+    expect([...capture().keys()].sort()).toEqual([
+      "add_translation",
+      "create_post",
+      "get_post",
+      "list_languages",
+      "list_posts",
+      "update_post",
+    ])
   })
 
   it("turns thrown errors into a generic isError result without leaking internals", async () => {
