@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 
 import { sql } from "@/lib/db"
@@ -231,7 +231,7 @@ export function registerTools(server: McpServer) {
     {
       description:
         "Create a blog post. Defaults to a draft; set published=true to publish immediately. SEO fields are required: write seo_title (<60 chars), seo_description (<160 chars) and 3-10 seo_keywords from the post content, and add faq_suggestions when the post answers common questions. Ask the user only if the topic is too ambiguous to infer them.",
-      inputSchema: createPostShape,
+      inputSchema: z.object(createPostShape),
     },
     safe("create_post", createPost),
   )
@@ -239,7 +239,7 @@ export function registerTools(server: McpServer) {
     "add_translation",
     {
       description: "Add or replace a translation of a post. You supply the translated text; the server only stores it.",
-      inputSchema: addTranslationShape,
+      inputSchema: z.object(addTranslationShape),
     },
     safe("add_translation", addTranslation),
   )
@@ -248,7 +248,7 @@ export function registerTools(server: McpServer) {
     {
       description:
         "Update fields of an existing post (only the fields you pass change), including its slug. Use published=true to publish a draft. SEO fields (seo_title, seo_description, seo_keywords, faq_suggestions) can be updated too. Call get_post first to see the current content.",
-      inputSchema: updatePostShape,
+      inputSchema: z.object(updatePostShape),
     },
     safe("update_post", updatePost),
   )
@@ -256,7 +256,7 @@ export function registerTools(server: McpServer) {
     "get_post",
     {
       description: "Get one post in full (content, slug, status) with all of its translations. Use before editing.",
-      inputSchema: getPostShape,
+      inputSchema: z.object(getPostShape),
     },
     safe("get_post", getPost),
   )
@@ -264,7 +264,7 @@ export function registerTools(server: McpServer) {
     "list_posts",
     {
       description: "List posts with the locales that already have translations.",
-      inputSchema: listPostsShape,
+      inputSchema: z.object(listPostsShape),
     },
     safe("list_posts", listPosts),
   )
