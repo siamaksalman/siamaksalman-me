@@ -7,21 +7,19 @@ const nextConfig = {
     unoptimized: true,
   },
   // Prevent heavy native packages from being bundled server-side
-  serverExternalPackages: ["onnxruntime-node", "sharp", "kokoro-js", "@huggingface/transformers"],
+  serverExternalPackages: ["sharp"],
   // Satisfy Turbopack's requirement when a webpack config is also present
   turbopack: {},
-  // Alias onnxruntime-node to false on the client (webpack path only)
+  // Alias sharp to false on the client (webpack path only)
   webpack: (config, { isServer }) => {
     if (!isServer) {
       config.resolve.alias = {
         ...config.resolve.alias,
-        "onnxruntime-node": false,
         "sharp": false,
       }
     }
     return config
   },
-  // Required headers for SharedArrayBuffer (ONNX multi-threading)
   async headers() {
     return [
       {
@@ -30,13 +28,6 @@ const nextConfig = {
         headers: [
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
           { key: "X-Frame-Options", value: "DENY" },
-        ],
-      },
-      {
-        source: "/posts/:path*",
-        headers: [
-          { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
-          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         ],
       },
     ]

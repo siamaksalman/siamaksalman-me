@@ -1,7 +1,6 @@
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import type { Post, PostTranslation } from "@/lib/types"
-import { ListenButton } from "@/components/audio-player"
 import { ShareButtons } from "@/components/share-buttons"
 
 interface TranslatedPostContentProps {
@@ -30,8 +29,6 @@ export function TranslatedPostContent({ post, translation, url }: TranslatedPost
 
   return (
     <article className="animate-fade-up">
-      <ListenButton content={displayContent} />
-
       <h1 className="font-serif text-3xl md:text-4xl lg:text-[2.6rem] font-normal leading-[1.15] tracking-tight text-balance mb-4">
         {displayTitle}
       </h1>

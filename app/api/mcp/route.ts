@@ -11,7 +11,6 @@ const mcpHandler = createMcpHandler(
     registerTools(server)
   },
   { serverInfo: { name: "blog-admin", version: "1.0.0" } },
-  { basePath: "/api", maxDuration: 60, disableSse: true },
 )
 
 // API keys or OAuth access tokens: no session cookie, 401 before any MCP processing.
