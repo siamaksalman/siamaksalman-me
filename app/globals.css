@@ -217,6 +217,31 @@
   font-size: 0.85em;
 }
 
+/* ─── Tables (GFM) ─── */
+.editorial-prose .prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.editorial-prose .prose th,
+.editorial-prose .prose td {
+  border: 1px solid var(--border);
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.editorial-prose .prose th {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--muted);
+}
+
 /* ─── Accent utilities ─── */
 .text-gold  { color: var(--gold); }
 .border-gold { border-color: var(--gold); }

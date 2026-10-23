@@ -1,4 +1,5 @@
 import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
 import type { Post, PostTranslation } from "@/lib/types"
 import { ListenButton } from "@/components/audio-player"
 import { ShareButtons } from "@/components/share-buttons"
@@ -61,7 +62,18 @@ export function TranslatedPostContent({ post, translation, url }: TranslatedPost
           prose-code:font-mono prose-code:text-[0.82em] prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-sm
           prose-pre:bg-muted prose-pre:border prose-pre:border-border prose-pre:rounded-none
           prose-hr:border-border prose-img:rounded-none">
-          <ReactMarkdown>{displayContent}</ReactMarkdown>
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+              table: ({ node: _node, ...props }) => (
+                <div className="overflow-x-auto">
+                  <table {...props} />
+                </div>
+              ),
+            }}
+          >
+            {displayContent}
+          </ReactMarkdown>
         </div>
       </div>
 
