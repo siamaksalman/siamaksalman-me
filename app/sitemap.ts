@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next"
 import { sql } from "@/lib/db"
 import { getSiteUrl } from "@/lib/site"
+import { buildLocalizedPostUrls } from "@/lib/seo"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getSiteUrl()
@@ -20,18 +21,40 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     WHERE p.published = true
   `) as Array<{ locale_code: string; slug: string; updated_at: string; created_at: string }>
 
+  const localesBySlug = new Map<string, string[]>()
+  for (const t of translations) {
+    localesBySlug.set(t.slug, [...(localesBySlug.get(t.slug) ?? []), t.locale_code])
+  }
+  const alternatesFor = (slug: string) => ({
+    languages: buildLocalizedPostUrls(
+      { en: slug, ...Object.fromEntries((localesBySlug.get(slug) ?? []).map((l) => [l, slug])) },
+      baseUrl,
+    ),
+  })
+
   const englishEntries: MetadataRoute.Sitemap = posts.map((post) => ({
     url: `${baseUrl}/posts/${post.slug}`,
     lastModified: new Date(post.updated_at || post.created_at),
+    changeFrequency: "monthly",
+    priority: 0.8,
+    alternates: alternatesFor(post.slug),
   }))
 
   const localeEntries: MetadataRoute.Sitemap = translations.map((t) => ({
     url: `${baseUrl}/${t.locale_code}/posts/${t.slug}`,
     lastModified: new Date(t.updated_at || t.created_at),
+    changeFrequency: "monthly",
+    priority: 0.6,
+    alternates: alternatesFor(t.slug),
   }))
 
+  const latest = posts.reduce<Date | undefined>((acc, p) => {
+    const d = new Date(p.updated_at || p.created_at)
+    return !acc || d > acc ? d : acc
+  }, undefined)
+
   return [
-    { url: baseUrl, lastModified: new Date() },
+    { url: baseUrl, lastModified: latest ?? new Date(), changeFrequency: "weekly", priority: 1 },
     ...englishEntries,
     ...localeEntries,
   ]

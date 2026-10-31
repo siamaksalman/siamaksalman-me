@@ -14,9 +14,10 @@ import {
   buildGraphJsonLd,
   buildLocalizedPostUrls,
   serializeJsonLd,
+  toOgLocale,
 } from "@/lib/seo"
 import type { PostTranslation } from "@/lib/types"
-import { getSiteUrl } from "@/lib/site"
+import { FEED_ALTERNATE_TYPES, getSiteUrl, SITE_NAME, TWITTER_HANDLE } from "@/lib/site"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -46,15 +47,20 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, slug } = await params
   const baseUrl = getSiteUrl()
+  const notFoundMetadata: Metadata = { title: "Post Not Found", robots: { index: false, follow: false } }
+
+  if (!VALID_LOCALES.includes(locale)) return notFoundMetadata
 
   const [post] = await sql`SELECT * FROM posts WHERE slug = ${slug} AND published = true`
-  if (!post) return { title: "Post Not Found" }
+  if (!post) return notFoundMetadata
 
   const [translation] = await sql`
     SELECT title, excerpt, seo_title, seo_description, seo_keywords
     FROM post_translations
     WHERE post_id = ${post.id} AND locale_code = ${locale}
   `
+  // The page 404s without a translation; don't emit a canonical/OG card for it.
+  if (!translation) return notFoundMetadata
 
   const title = translation?.seo_title || translation?.title || post.title
   const description = translation?.seo_description || translation?.excerpt || post.excerpt
@@ -84,25 +90,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       publishedTime: post.created_at,
       modifiedTime: post.updated_at || post.created_at,
       authors: ["Siamak Salman"],
-      locale: locale.replace("-", "_"),
-      images: [
-        {
-          url: `${baseUrl}/placeholder-user.jpg`,
-          width: 800,
-          height: 600,
-          alt: title,
-        },
-      ],
+      siteName: SITE_NAME,
+      section: "Writing",
+      locale: toOgLocale(locale),
+      alternateLocale: ["en", ...allTranslations.map((t) => t.locale_code)]
+        .filter((l) => l !== locale)
+        .map(toOgLocale),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      creator: "@siamaksalman",
+      site: TWITTER_HANDLE,
+      creator: TWITTER_HANDLE,
     },
     alternates: {
       canonical: `${baseUrl}/${locale}/posts/${slug}`,
       languages: hreflangAlternates,
+      types: FEED_ALTERNATE_TYPES,
     },
   }
 }

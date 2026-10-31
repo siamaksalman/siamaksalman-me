@@ -4,7 +4,7 @@ import type { Post } from "@/lib/types"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { TranslatedPostList } from "@/components/translated-post-list"
-import { getSiteUrl } from "@/lib/site"
+import { FEED_ALTERNATE_TYPES, getSiteUrl, SITE_NAME, TWITTER_HANDLE } from "@/lib/site"
 import {
   serializeJsonLd,
   buildGraphJsonLd,
@@ -14,10 +14,15 @@ import {
 
 // ─── Metadata ───────────────────────────────────────────────────────────────
 
+// Next.js replaces (not merges) nested metadata objects, so every openGraph/twitter
+// field the layout set must be repeated here or it vanishes from the home page.
+const HOME_TITLE = "Siamak Salman — Fractional CTO & Technical Leadership"
+const HOME_DESCRIPTION =
+  "Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and building things that matter."
+
 export const metadata: Metadata = {
-  title: "Siamak Salman — Fractional CTO & Technical Leadership",
-  description:
-    "Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and building things that matter.",
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESCRIPTION,
   keywords: [
     "Fractional CTO",
     "Technical Leadership",
@@ -28,24 +33,25 @@ export const metadata: Metadata = {
     "Startup CTO",
     "Digital Transformation",
   ],
-  authors: [{ name: "Siamak Salman" }],
-  creator: "Siamak Salman",
   openGraph: {
     type: "profile",
-    title: "Siamak Salman — Fractional CTO & Technical Leadership",
-    description:
-      "Strategic technology leadership for growing businesses. Writing on technology, leadership, and building things that matter.",
+    url: "/",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
     firstName: "Siamak",
     lastName: "Salman",
+    username: TWITTER_HANDLE.slice(1),
   },
   twitter: {
     card: "summary_large_image",
-    title: "Siamak Salman — Fractional CTO & Writer",
-    description:
-      "Strategic technology leadership for growing businesses.",
-    creator: "@siamaksalman",
+    site: TWITTER_HANDLE,
+    creator: TWITTER_HANDLE,
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
   },
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", types: FEED_ALTERNATE_TYPES },
 }
 
 export const revalidate = 0
@@ -135,7 +141,7 @@ export default async function HomePage() {
   const baseUrl = getSiteUrl()
 
   const posts = await sql`
-    SELECT id, title, slug, excerpt, content, created_at, published
+    SELECT id, title, slug, excerpt, content, created_at, updated_at, published
     FROM posts
     WHERE published = true
     ORDER BY created_at DESC
@@ -151,7 +157,12 @@ export default async function HomePage() {
       description:
         "Fractional CTO providing strategic technology leadership for growing businesses.",
       url: baseUrl,
-      image: `${baseUrl}/placeholder-user.jpg`,
+      image: {
+        "@type": "ImageObject",
+        url: `${baseUrl}/placeholder-user.jpg`,
+        width: 800,
+        height: 800,
+      },
       sameAs: [
         "https://siamaksalman.me",
         "https://twitter.com/siamaksalman",
