@@ -4,6 +4,7 @@ import type { Post } from "@/lib/types"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { TranslatedPostList } from "@/components/translated-post-list"
+import { CrowRule, CrowTitle, MaaritealCredit } from "@/components/crows"
 import { FEED_ALTERNATE_TYPES, getSiteUrl, SITE_NAME, TWITTER_HANDLE } from "@/lib/site"
 import {
   serializeJsonLd,
@@ -239,6 +240,8 @@ export default async function HomePage() {
                   Siamak<br />Salman
                 </h1>
 
+                <CrowTitle className="w-64 md:w-80 -ml-1 mb-6" />
+
                 <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-6">
                   Fractional CTO · Technical Leadership · Writer
                 </p>
@@ -288,7 +291,7 @@ export default async function HomePage() {
             </section>
           </header>
 
-          <div className="border-t border-border" />
+          <CrowRule crow="walk" className="right-[6%] md:right-[10%]" crowClassName="h-14 md:h-[4.5rem]" />
 
           {/* ── How I Help ───────────────────────────────────────────────── */}
           <section
@@ -326,7 +329,7 @@ export default async function HomePage() {
             </div>
           </section>
 
-          <div className="border-t border-border" />
+          <CrowRule crow="look" className="left-[4%] md:left-[8%]" crowClassName="h-12 md:h-16" />
 
           {/* ── Writing ──────────────────────────────────────────────────── */}
           <section
@@ -366,9 +369,10 @@ export default async function HomePage() {
           </section>
 
           {/* ── FAQ ──────────────────────────────────────────────────────── */}
+          <CrowRule crow="fly" className="right-[18%] md:right-[28%]" crowClassName="h-12 md:h-16" />
           <section
             aria-labelledby="faq-heading"
-            className="border-t border-border py-16 md:py-20"
+            className="py-16 md:py-20"
           >
             <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-3">
               FAQ
@@ -393,9 +397,10 @@ export default async function HomePage() {
           </section>
 
           {/* ── Newsletter ───────────────────────────────────────────────── */}
+          <CrowRule crow="sit" className="left-[30%] md:left-[44%]" crowClassName="h-12 md:h-16" />
           <section
             aria-label="Newsletter subscription"
-            className="border-t border-border py-14"
+            className="py-14"
           >
             <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-2">
               Newsletter
@@ -420,30 +425,34 @@ export default async function HomePage() {
           </section>
 
           {/* ── Footer ───────────────────────────────────────────────────── */}
-          <footer className="border-t border-border py-8 flex flex-wrap items-center justify-between gap-4">
-            <p className="font-mono text-[9px] tracking-widest uppercase text-muted-foreground">
-              © {new Date().getFullYear()} Siamak Salman
-            </p>
-            <nav aria-label="Footer navigation">
-              <ul className="flex gap-6 list-none p-0 m-0">
-                {[
-                  { href: "https://siamaksalman.me", label: "Website" },
-                  { href: "https://twitter.com/siamaksalman", label: "Twitter" },
-                  { href: "https://linkedin.com/in/siamaksalman", label: "LinkedIn" },
-                ].map((link) => (
-                  <li key={link.href}>
-                    <a
-                      href={link.href}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                      className="font-mono text-[9px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+          <CrowRule crow="branch" className="right-[4%] md:right-[6%]" crowClassName="h-11 md:h-12" />
+          <footer className="py-8">
+            <MaaritealCredit className="mb-6" />
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <p className="font-mono text-[9px] tracking-widest uppercase text-muted-foreground">
+                © {new Date().getFullYear()} Siamak Salman
+              </p>
+              <nav aria-label="Footer navigation">
+                <ul className="flex gap-6 list-none p-0 m-0">
+                  {[
+                    { href: "https://siamaksalman.me", label: "Website" },
+                    { href: "https://twitter.com/siamaksalman", label: "Twitter" },
+                    { href: "https://linkedin.com/in/siamaksalman", label: "LinkedIn" },
+                  ].map((link) => (
+                    <li key={link.href}>
+                      <a
+                        href={link.href}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                        className="font-mono text-[9px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
           </footer>
 
         </div>
