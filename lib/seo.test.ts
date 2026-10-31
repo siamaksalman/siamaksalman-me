@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { buildArticleSchema, buildWebSiteSchema, toOgLocale } from "@/lib/seo"
+import {
+  buildArticleSchema,
+  buildBreadcrumbTrail,
+  buildProjectListSchema,
+  buildProjectSchema,
+  buildWebSiteSchema,
+  toOgLocale,
+} from "@/lib/seo"
 import { hasOnlyLatinGlyphs } from "@/lib/og"
 import type { Post } from "@/lib/types"
 
@@ -57,5 +64,72 @@ describe("toOgLocale", () => {
   it("converts BCP 47 locales to Open Graph format", () => {
     expect(toOgLocale("en")).toBe("en_US")
     expect(toOgLocale("pt-BR")).toBe("pt_BR")
+  })
+})
+
+const project = {
+  name: "Crow",
+  slug: "crow",
+  tagline: "A tagline",
+  description: "# Desc",
+  url: "https://crow.example.com",
+  image_url: null,
+  repo_url: null,
+  seo_description: null,
+  updated_at: "2026-03-01T00:00:00Z",
+}
+
+describe("buildProjectSchema", () => {
+  it("builds a SoftwareApplication linked to the Person, omitting unset image and repo", () => {
+    const schema = buildProjectSchema(project, BASE)
+    expect(schema["@type"]).toBe("SoftwareApplication")
+    expect(schema["@id"]).toBe(`${BASE}/projects/crow#project`)
+    expect(schema.author).toEqual({ "@id": `${BASE}/#person` })
+    expect(schema.mainEntityOfPage).toBe(`${BASE}/projects/crow`)
+    expect(schema.applicationCategory).toBe("WebApplication")
+    expect(schema.dateModified).toBe(project.updated_at)
+    expect(schema).not.toHaveProperty("image")
+    expect(schema).not.toHaveProperty("codeRepository")
+  })
+
+  it("falls back to tagline when seo_description is empty and prefers it when set", () => {
+    expect(buildProjectSchema(project, BASE).description).toBe("A tagline")
+    expect(buildProjectSchema({ ...project, seo_description: "SEO" }, BASE).description).toBe("SEO")
+  })
+
+  it("includes image and codeRepository when set", () => {
+    const schema = buildProjectSchema(
+      { ...project, image_url: "https://img.example.com/a.png", repo_url: "https://github.com/x/y" },
+      BASE,
+    )
+    expect(schema.image).toBe("https://img.example.com/a.png")
+    expect(schema.codeRepository).toBe("https://github.com/x/y")
+  })
+})
+
+describe("buildBreadcrumbTrail", () => {
+  it("numbers positions from 1", () => {
+    const trail = buildBreadcrumbTrail([
+      { name: "Home", url: BASE },
+      { name: "Projects", url: `${BASE}/projects` },
+      { name: "Crow", url: `${BASE}/projects/crow` },
+    ])
+    expect(trail["@type"]).toBe("BreadcrumbList")
+    expect(trail.itemListElement.map((i) => i.position)).toEqual([1, 2, 3])
+    expect(trail.itemListElement[2]).toMatchObject({ name: "Crow", item: `${BASE}/projects/crow` })
+  })
+})
+
+describe("buildProjectListSchema", () => {
+  it("builds a CollectionPage with positions 1..n", () => {
+    const schema = buildProjectListSchema([project, { ...project, name: "B", slug: "b" }], BASE)
+    expect(schema["@type"]).toBe("CollectionPage")
+    expect(schema.url).toBe(`${BASE}/projects`)
+    expect(schema.mainEntity.itemListElement.map((i) => i.position)).toEqual([1, 2])
+    expect(schema.mainEntity.itemListElement[1]).toMatchObject({
+      "@type": "ListItem",
+      url: `${BASE}/projects/b`,
+      name: "B",
+    })
   })
 })
