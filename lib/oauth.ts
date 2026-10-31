@@ -70,6 +70,7 @@ export async function verifyCode(token: string) {
     redirectUri: payload.redirect_uri as string,
     codeChallenge: payload.code_challenge as string,
     name: payload.name as string,
+    jti: payload.jti as string,
   }
 }
 
@@ -230,7 +231,12 @@ export async function exchangeToken(
     if (grant.redirectUri !== redirectUri || !verifyPkce(verifier, grant.codeChallenge)) {
       return oauthError(400, "invalid_grant", "redirect_uri or code_verifier does not match the authorization request.")
     }
-    const cid = await createConnection(connectionName(grant.name, grant.redirectUri), new URL(grant.redirectUri).host)
+    const cid = await createConnection(
+      connectionName(grant.name, grant.redirectUri),
+      new URL(grant.redirectUri).host,
+      grant.jti,
+    )
+    if (!cid) return oauthError(400, "invalid_grant", "Authorization code was already used.")
     return issueTokens(origin, cid)
   }
 

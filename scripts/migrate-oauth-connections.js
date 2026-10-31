@@ -15,10 +15,13 @@ async function main() {
       id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
       name TEXT NOT NULL,
       redirect_host TEXT NOT NULL,
+      code_jti TEXT UNIQUE,
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
       last_used_at TIMESTAMP WITH TIME ZONE,
       revoked_at TIMESTAMP WITH TIME ZONE
     )`)
+    // For databases that ran an earlier version of this migration.
+    await sql.query(`ALTER TABLE oauth_connections ADD COLUMN IF NOT EXISTS code_jti TEXT UNIQUE`)
     console.log("Migration complete. Verifying schema...")
 
     const cols = await sql`

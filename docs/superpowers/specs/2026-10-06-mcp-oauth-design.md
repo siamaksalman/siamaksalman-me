@@ -40,7 +40,7 @@ All tokens are JWTs signed HS256 with `JWT_SECRET`, with a `typ`-style claim `us
 
 - Verification checks signature, expiry, `use`, and (for access) `aud`.
 - Individual tokens cannot be revoked. Kill switch: rotate `JWT_SECRET` (also invalidates admin sessions).
-- Auth codes are not stored, so single-use is soft; replay inside 60 s still requires the PKCE verifier.
+- Auth codes are single-use: the code's `jti` is stored as `oauth_connections.code_jti` (unique) at exchange, so a replay is rejected with `invalid_grant`.
 - Refresh tokens are not rotated (stateless).
 - Signing and verification throw if `JWT_SECRET` is unset or equals the hardcoded default in `lib/auth.ts`. Production has `JWT_SECRET` set (confirmed via `vercel env ls`).
 

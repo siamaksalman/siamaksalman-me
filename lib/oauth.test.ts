@@ -211,7 +211,16 @@ describe("exchangeToken", () => {
     await expect(verifyAccessToken((body as { access_token: string }).access_token, ORIGIN)).resolves.toMatchObject({
       cid: CID,
     })
-    expect(createMock).toHaveBeenCalledWith("grok.example", "grok.example")
+    expect(createMock).toHaveBeenCalledWith("grok.example", "grok.example", expect.any(String))
+  })
+
+  it("rejects a replayed authorization code", async () => {
+    const grant = await codeGrant()
+    expect((await exchangeToken(grant, ORIGIN)).status).toBe(200)
+    createMock.mockResolvedValueOnce(null) // code_jti already recorded
+    expect(await exchangeToken(grant, ORIGIN)).toMatchObject({ status: 400, body: { error: "invalid_grant" } })
+    const [first, second] = createMock.mock.calls
+    expect(second[2]).toBe(first[2])
   })
 
   it("records each login as its own named connection", async () => {
@@ -221,8 +230,8 @@ describe("exchangeToken", () => {
     const piCode = await signCode({ redirectUri: "http://localhost:4567/cb", codeChallenge: CHALLENGE, name: "pi" })
     await exchangeToken(await codeGrant({ code: piCode, redirect_uri: "http://localhost:4567/cb" }), ORIGIN)
     expect(createMock.mock.calls).toEqual([
-      ["Grok", "grok.example"],
-      ["pi", "localhost:4567"],
+      ["Grok", "grok.example", expect.any(String)],
+      ["pi", "localhost:4567", expect.any(String)],
     ])
   })
 

@@ -12,13 +12,15 @@ export interface OAuthConnectionRecord {
 }
 
 // One row per completed OAuth login (code exchange), so each client shows up separately in admin.
-export async function createConnection(name: string, redirectHost: string) {
-  const [row] = await sql`
-    INSERT INTO oauth_connections (name, redirect_host, last_used_at)
-    VALUES (${name}, ${redirectHost}, NOW())
+// The code's jti is unique, which makes each authorization code single-use: a replay returns null.
+export async function createConnection(name: string, redirectHost: string, codeJti: string) {
+  const rows = await sql`
+    INSERT INTO oauth_connections (name, redirect_host, code_jti, last_used_at)
+    VALUES (${name}, ${redirectHost}, ${codeJti}, NOW())
+    ON CONFLICT (code_jti) DO NOTHING
     RETURNING id
   `
-  return row.id as string
+  return rows.length > 0 ? (rows[0].id as string) : null
 }
 
 export async function listConnections() {
