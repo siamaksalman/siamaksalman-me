@@ -27,7 +27,7 @@ export const SITE_TITLE = "Siamak Salman — Fractional CTO & Writer"
 export const SITE_DESCRIPTION =
   "Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and leadership."
 export const SITE_TAGLINE = "Fractional CTO · Technical Leadership · Writer"
-export const TWITTER_HANDLE = "@siamaksalman"
+export const TWITTER_HANDLE = "@batmak_diaries"
 export const AUTHOR_NAME = "Siamak Salman"
 
 // Next.js merges metadata shallowly: any page that sets `alternates` must re-include this

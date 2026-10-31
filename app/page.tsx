@@ -166,7 +166,7 @@ export default async function HomePage() {
       },
       sameAs: [
         "https://siamaksalman.me",
-        "https://twitter.com/siamaksalman",
+        "https://x.com/batmak_diaries",
         "https://linkedin.com/in/siamaksalman",
         "https://cal.com/siamak-salman/15min",
       ],
@@ -436,7 +436,7 @@ export default async function HomePage() {
                 <ul className="flex gap-6 list-none p-0 m-0">
                   {[
                     { href: "https://siamaksalman.me", label: "Website" },
-                    { href: "https://twitter.com/siamaksalman", label: "Twitter" },
+                    { href: "https://x.com/batmak_diaries", label: "X" },
                     { href: "https://linkedin.com/in/siamaksalman", label: "LinkedIn" },
                   ].map((link) => (
                     <li key={link.href}>
