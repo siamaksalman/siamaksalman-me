@@ -2,14 +2,15 @@ import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 
 import { sql } from "@/lib/db"
+import { registerProjectTools } from "@/lib/mcp/project-tools"
 import { normalizeLocale, supportedLocaleList, translationSlug } from "@/lib/mcp/locales"
 import { insertPost, slugifyPostTitle } from "@/lib/posts"
 import { SUPPORTED_LANGUAGES } from "@/lib/types"
 
 export type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean }
 
-const ok = (data: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(data, null, 2) }] })
-const fail = (message: string): ToolResult => ({ content: [{ type: "text", text: message }], isError: true })
+export const ok = (data: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(data, null, 2) }] })
+export const fail = (message: string): ToolResult => ({ content: [{ type: "text", text: message }], isError: true })
 
 const DEFAULT_LIST_LIMIT = 50
 
@@ -214,7 +215,7 @@ export async function listLanguages() {
   )
 }
 
-function safe<A>(name: string, handler: (args: A) => Promise<ToolResult>) {
+export function safe<A>(name: string, handler: (args: A) => Promise<ToolResult>) {
   return async (args: A): Promise<ToolResult> => {
     try {
       return await handler(args)
@@ -275,4 +276,5 @@ export function registerTools(server: McpServer) {
     },
     safe("list_languages", async () => listLanguages()),
   )
+  registerProjectTools(server)
 }

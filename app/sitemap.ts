@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next"
 import { sql } from "@/lib/db"
 import { getSiteUrl } from "@/lib/site"
 import { buildLocalizedPostUrls } from "@/lib/seo"
+import { listProjects } from "@/lib/projects"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getSiteUrl()
@@ -48,6 +49,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     alternates: alternatesFor(t.slug),
   }))
 
+  let projects: Awaited<ReturnType<typeof listProjects>> = []
+  try {
+    projects = await listProjects({ published: true })
+  } catch (error) {
+    console.error("[v0] sitemap: failed to load projects", error)
+  }
+  const projectEntries: MetadataRoute.Sitemap = projects.map((p) => ({
+    url: `${baseUrl}/projects/${p.slug}`,
+    lastModified: new Date(p.updated_at || p.created_at),
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }))
+
   const latest = posts.reduce<Date | undefined>((acc, p) => {
     const d = new Date(p.updated_at || p.created_at)
     return !acc || d > acc ? d : acc
@@ -55,6 +69,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: baseUrl, lastModified: latest ?? new Date(), changeFrequency: "weekly", priority: 1 },
+    ...(projects.length > 0
+      ? [{ url: `${baseUrl}/projects`, changeFrequency: "monthly" as const, priority: 0.7 }]
+      : []),
+    ...projectEntries,
     ...englishEntries,
     ...localeEntries,
   ]

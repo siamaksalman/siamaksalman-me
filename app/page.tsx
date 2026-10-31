@@ -1,6 +1,10 @@
 import Image from "next/image"
-import { sql } from "@/lib/db"
-import type { Post } from "@/lib/types"
+import Link from "next/link"
+import { redirect } from "next/navigation"
+import { getPublishedPostsPage, parseListParams, type PostListItem } from "@/lib/post-search"
+import { buildListHref } from "@/lib/list-url"
+import { PostSearchForm } from "@/components/post-search-form"
+import { PostPagination } from "@/components/post-pagination"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { TranslatedPostList } from "@/components/translated-post-list"
@@ -21,8 +25,26 @@ const HOME_TITLE = "Siamak Salman — Fractional CTO & Technical Leadership"
 const HOME_DESCRIPTION =
   "Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and building things that matter."
 
-export const metadata: Metadata = {
-  title: { absolute: HOME_TITLE },
+type HomeSearchParams = Promise<{ page?: string; q?: string; lang?: string }>
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: HomeSearchParams
+}): Promise<Metadata> {
+  const sp = await searchParams
+  const { page: requestedPage, q } = parseListParams(sp)
+  let canonical = "/"
+  let title = HOME_TITLE
+  let robots: Metadata["robots"] | undefined
+  if (q) {
+    robots = { index: false, follow: true }
+  } else if (requestedPage > 1) {
+    canonical = `/?page=${requestedPage}`
+    title = `${HOME_TITLE} — Page ${requestedPage}`
+  }
+  return {
+  title: { absolute: title },
   description: HOME_DESCRIPTION,
   keywords: [
     "Fractional CTO",
@@ -36,10 +58,10 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     type: "profile",
-    url: "/",
+    url: canonical,
     siteName: SITE_NAME,
     locale: "en_US",
-    title: HOME_TITLE,
+    title,
     description: HOME_DESCRIPTION,
     firstName: "Siamak",
     lastName: "Salman",
@@ -49,10 +71,12 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: TWITTER_HANDLE,
     creator: TWITTER_HANDLE,
-    title: HOME_TITLE,
+    title,
     description: HOME_DESCRIPTION,
   },
-  alternates: { canonical: "/", types: FEED_ALTERNATE_TYPES },
+  alternates: { canonical, types: FEED_ALTERNATE_TYPES },
+  ...(robots ? { robots } : {}),
+  }
 }
 
 export const revalidate = 0
@@ -138,15 +162,16 @@ function JsonLdScript({ data }: { data: object }) {
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: HomeSearchParams }) {
   const baseUrl = getSiteUrl()
-
-  const posts = await sql`
-    SELECT id, title, slug, excerpt, content, created_at, updated_at, published
-    FROM posts
-    WHERE published = true
-    ORDER BY created_at DESC
-  `
+  const sp = await searchParams
+  const lang = typeof sp.lang === "string" && sp.lang ? sp.lang : "en"
+  const { page: requestedPage, q } = parseListParams(sp)
+  const { posts, total, page, totalPages } = await getPublishedPostsPage({ page: requestedPage, q })
+  // An explicit out-of-range page redirects to the clamped page so the canonical is valid.
+  if (page !== requestedPage && sp.page !== undefined) {
+    redirect(buildListHref({ page, q, lang }))
+  }
 
   const jsonLd = buildGraphJsonLd([
     buildWebSiteSchema(baseUrl),
@@ -205,7 +230,7 @@ export default async function HomePage() {
         "Writing on technology, leadership, and building things that matter.",
       url: `${baseUrl}/#posts`,
       author: { "@id": `${baseUrl}/#person` },
-      blogPost: posts.map((post: Post) => ({
+      blogPost: posts.map((post: PostListItem) => ({
         "@type": "BlogPosting",
         headline: post.title,
         description: post.excerpt,
@@ -268,6 +293,12 @@ export default async function HomePage() {
                   >
                     Read.
                   </a>
+                  <Link
+                    href="/projects"
+                    className="inline-block border border-border px-7 py-2.5 font-mono text-[10px] tracking-widest uppercase hover:border-foreground transition-colors"
+                  >
+                    Projects.
+                  </Link>
                 </div>
               </div>
 
@@ -344,8 +375,20 @@ export default async function HomePage() {
               id="writing-heading"
               className="font-serif text-3xl md:text-[2.75rem] tracking-tight leading-tight mb-12"
             >
-              Latest Articles
+              {q ? `Results for “${q}”` : "Latest Articles"}
             </h2>
+            {q && (
+              <p className="-mt-8 mb-8">
+                <Link
+                  href={buildListHref({ lang })}
+                  className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors border-b border-muted-foreground/30 hover:border-foreground pb-px"
+                >
+                  Clear
+                </Link>
+              </p>
+            )}
+
+            <PostSearchForm q={q} lang={lang} />
 
             <Suspense
               fallback={
@@ -364,8 +407,17 @@ export default async function HomePage() {
                 </div>
               }
             >
-              <TranslatedPostList initialPosts={posts} />
+              {q && total === 0 ? (
+                <div className="border-t border-border py-16 text-center">
+                  <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground">
+                    No posts match “{q}”
+                  </p>
+                </div>
+              ) : (
+                <TranslatedPostList key={`${page}-${q}`} initialPosts={posts} />
+              )}
             </Suspense>
+            <PostPagination page={page} totalPages={totalPages} q={q} lang={lang} />
           </section>
 
           {/* ── FAQ ──────────────────────────────────────────────────────── */}
@@ -434,6 +486,14 @@ export default async function HomePage() {
               </p>
               <nav aria-label="Footer navigation">
                 <ul className="flex gap-6 list-none p-0 m-0">
+                  <li>
+                    <Link
+                      href="/projects"
+                      className="font-mono text-[9px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Projects
+                    </Link>
+                  </li>
                   {[
                     { href: "https://siamaksalman.me", label: "Website" },
                     { href: "https://x.com/batmak_diaries", label: "X" },

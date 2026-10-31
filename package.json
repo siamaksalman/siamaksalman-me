@@ -12,7 +12,8 @@
     "start": "next start",
     "migrate:security": "node --experimental-vm-modules scripts/migrate-admin-security.js",
     "migrate:seo": "node --experimental-vm-modules scripts/migrate-seo-geo.js",
-    "migrate:post-seo": "node --experimental-vm-modules scripts/migrate-post-seo.js"
+    "migrate:post-seo": "node --experimental-vm-modules scripts/migrate-post-seo.js",
+    "migrate:projects-search": "node --experimental-vm-modules scripts/migrate-projects-search.js"
   },
   "dependencies": {
     "@google/generative-ai": "0.24.1",

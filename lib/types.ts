@@ -71,6 +71,24 @@ export interface UpdateTranslationInput {
   faq_suggestions?: Array<{ question: string; answer: string }>
 }
 
+export interface Project {
+  id: string
+  name: string
+  slug: string
+  tagline: string
+  description: string
+  url: string
+  image_url: string | null
+  repo_url: string | null
+  sort_order: number
+  published: boolean
+  seo_title: string | null
+  seo_description: string | null
+  seo_keywords: string[] | null
+  created_at: string
+  updated_at: string
+}
+
 export const SUPPORTED_LANGUAGES = [
   { code: "en", locale: "en",    name: "English",   flag: "🇬🇧" },
   { code: "es", locale: "es-ES", name: "Español",   flag: "🇪🇸" },

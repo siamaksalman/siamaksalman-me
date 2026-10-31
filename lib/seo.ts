@@ -1,5 +1,6 @@
-import type { Post, PostTranslation } from "@/lib/types"
+import type { Post, PostTranslation, Project } from "@/lib/types"
 import { SUPPORTED_LANGUAGES } from "@/lib/types"
+import { projectSummary } from "@/lib/project-summary"
 
 // Derived from SUPPORTED_LANGUAGES — single source of truth
 export const LOCALE_MAP: Record<string, string> = Object.fromEntries(
@@ -145,6 +146,69 @@ export function buildFaqSchema(faqSuggestions: Array<{ question: string; answer:
         text: faq.answer.replace(/<[^>]*>/g, "").trim(),
       },
     })),
+  }
+}
+
+export function buildProjectSchema(
+  project: Pick<
+    Project,
+    | "name"
+    | "slug"
+    | "tagline"
+    | "description"
+    | "url"
+    | "image_url"
+    | "repo_url"
+    | "seo_description"
+    | "updated_at"
+  >,
+  baseUrl: string,
+) {
+  const pageUrl = `${baseUrl}/projects/${project.slug}`
+  return {
+    "@type": "SoftwareApplication",
+    "@id": `${pageUrl}#project`,
+    name: project.name,
+    description: projectSummary(project),
+    url: project.url,
+    applicationCategory: "WebApplication",
+    author: { "@id": `${baseUrl}/#person` },
+    mainEntityOfPage: pageUrl,
+    dateModified: project.updated_at,
+    ...(project.image_url ? { image: project.image_url } : {}),
+    ...(project.repo_url ? { codeRepository: project.repo_url } : {}),
+  }
+}
+
+export function buildBreadcrumbTrail(items: Array<{ name: string; url: string }>) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  }
+}
+
+export function buildProjectListSchema(
+  projects: Array<Pick<Project, "name" | "slug">>,
+  baseUrl: string,
+) {
+  return {
+    "@type": "CollectionPage",
+    url: `${baseUrl}/projects`,
+    name: "Projects",
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: projects.map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: `${baseUrl}/projects/${p.slug}`,
+        name: p.name,
+      })),
+    },
   }
 }
 
