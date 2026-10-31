@@ -18,7 +18,12 @@ export const projectFields = {
   repo_url: httpUrl.nullable().optional(),
   sort_order: z.number().int().optional(),
   published: z.boolean().optional(),
-  slug: z.string().trim().min(1).optional(),
+  slug: z
+    .string()
+    .trim()
+    .min(1)
+    .refine((s) => slugifyPostTitle(s, "") !== "", { message: "slug must contain letters or numbers" })
+    .optional(),
   seo_title: z.string().max(60).nullable().optional(),
   seo_description: z.string().max(160).nullable().optional(),
   seo_keywords: z.array(z.string()).max(10).nullable().optional(),
@@ -83,6 +88,9 @@ export async function updateProject(
   if (!current) return null
 
   const merged = { ...current, ...definedKeysOf(patch) } as Project
+
+  merged.seo_title = merged.seo_title?.trim() || null
+  merged.seo_description = merged.seo_description?.trim() || null
 
   if (patch.slug !== undefined && patch.slug !== current.slug) {
     const slug = slugifyPostTitle(patch.slug, "")

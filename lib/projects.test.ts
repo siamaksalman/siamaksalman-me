@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 vi.mock("@/lib/db", () => ({ sql: vi.fn() }))
 
 import { sql } from "@/lib/db"
-import { createProject, createProjectSchema, updateProject } from "@/lib/projects"
+import { createProject, createProjectSchema, updateProject, updateProjectSchema } from "@/lib/projects"
 
 const sqlMock = vi.mocked(sql)
 const valuesOf = (call: number) => sqlMock.mock.calls[call].slice(1)
@@ -46,6 +46,18 @@ describe("createProjectSchema", () => {
   })
 })
 
+describe("slug validation", () => {
+  it("rejects a slug with no letters or numbers in both schemas", () => {
+    expect(createProjectSchema.safeParse({ ...valid, slug: "!!!" }).success).toBe(false)
+    expect(updateProjectSchema.safeParse({ slug: "!!!" }).success).toBe(false)
+  })
+
+  it("accepts a normal slug", () => {
+    expect(createProjectSchema.safeParse({ ...valid, slug: "My Project" }).success).toBe(true)
+    expect(updateProjectSchema.safeParse({ slug: "My Project" }).success).toBe(true)
+  })
+})
+
 describe("createProject", () => {
   it("inserts slug gitaccord when free", async () => {
     sqlMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ ...row }])
@@ -75,7 +87,16 @@ describe("updateProject", () => {
     await updateProject("p1", { image_url: null })
     const values = valuesOf(1)
     expect(values).not.toContain("https://x.test/i.png")
-    expect(values).toContain(null)
+    // UPDATE value order: name, slug, tagline, description, url, image_url, ...
+    expect(values[5]).toBeNull()
+  })
+
+  it("normalizes empty seo fields to null", async () => {
+    sqlMock.mockResolvedValueOnce([row]).mockResolvedValueOnce([row])
+    await updateProject("p1", { seo_title: "  ", seo_description: "" })
+    // seo_title and seo_description are values[9] and values[10]
+    expect(valuesOf(1)[9]).toBeNull()
+    expect(valuesOf(1)[10]).toBeNull()
   })
 
   it("returns slug_taken when another project holds the slug", async () => {
