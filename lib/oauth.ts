@@ -3,6 +3,7 @@ import { createHash, randomUUID, timingSafeEqual } from "node:crypto"
 import { type JWTPayload, SignJWT, jwtVerify } from "jose"
 
 import { type ContentAccess, requireApiKeyAccess } from "@/lib/content-auth"
+import { MAX_CONNECTION_NAME_LENGTH, createConnection, touchConnection } from "@/lib/oauth-connections"
 
 export const OAUTH_CLIENT_ID = "blog-mcp"
 export const OAUTH_SCOPE = "mcp"
@@ -47,8 +48,19 @@ export function getOrigin(headers: Headers, url: string) {
   return `${headers.get("x-forwarded-proto") ?? "https"}://${host}`
 }
 
-export function signCode(input: { redirectUri: string; codeChallenge: string }) {
-  return sign("code", "60s", { redirect_uri: input.redirectUri, code_challenge: input.codeChallenge, client_id: OAUTH_CLIENT_ID })
+// Admin-chosen label from the consent page; falls back to the redirect host.
+export function connectionName(input: string | undefined, redirectUri: string) {
+  const trimmed = input?.trim().slice(0, MAX_CONNECTION_NAME_LENGTH)
+  return trimmed || new URL(redirectUri).host
+}
+
+export function signCode(input: { redirectUri: string; codeChallenge: string; name?: string }) {
+  return sign("code", "60s", {
+    redirect_uri: input.redirectUri,
+    code_challenge: input.codeChallenge,
+    client_id: OAUTH_CLIENT_ID,
+    name: connectionName(input.name, input.redirectUri),
+  })
 }
 
 export async function verifyCode(token: string) {
@@ -57,19 +69,27 @@ export async function verifyCode(token: string) {
     clientId: payload.client_id as string,
     redirectUri: payload.redirect_uri as string,
     codeChallenge: payload.code_challenge as string,
+    name: payload.name as string,
   }
 }
 
-export function signAccessToken(origin: string) {
-  return sign("access", `${ACCESS_TOKEN_TTL_SECONDS}s`, { scope: OAUTH_SCOPE }, `${origin}/api/mcp`)
+// `cid` ties every access/refresh token to an oauth_connections row, so it can be listed and revoked.
+function connectionId(payload: JWTPayload) {
+  if (typeof payload.cid !== "string" || !payload.cid) throw new Error("Token has no connection")
+  return payload.cid
 }
 
-export function verifyAccessToken(token: string, origin: string) {
-  return verify(token, "access", `${origin}/api/mcp`)
+export function signAccessToken(origin: string, cid: string) {
+  return sign("access", `${ACCESS_TOKEN_TTL_SECONDS}s`, { scope: OAUTH_SCOPE, cid }, `${origin}/api/mcp`)
 }
 
-export function signRefreshToken() {
-  return sign("refresh", "30d", { client_id: OAUTH_CLIENT_ID, scope: OAUTH_SCOPE })
+export async function verifyAccessToken(token: string, origin: string) {
+  const payload = await verify(token, "access", `${origin}/api/mcp`)
+  return { ...payload, cid: connectionId(payload) }
+}
+
+export function signRefreshToken(cid: string) {
+  return sign("refresh", "30d", { client_id: OAUTH_CLIENT_ID, scope: OAUTH_SCOPE, cid })
 }
 
 export function signCsrf(username: string, paramsHash: string) {
@@ -175,14 +195,14 @@ function oauthError(status: number, error: string, description: string) {
   return { status, body: { error, error_description: description } }
 }
 
-async function issueTokens(origin: string, refreshToken?: string) {
+async function issueTokens(origin: string, cid: string, refreshToken?: string) {
   return {
     status: 200,
     body: {
-      access_token: await signAccessToken(origin),
+      access_token: await signAccessToken(origin, cid),
       token_type: "Bearer",
       expires_in: ACCESS_TOKEN_TTL_SECONDS,
-      refresh_token: refreshToken ?? (await signRefreshToken()),
+      refresh_token: refreshToken ?? (await signRefreshToken(cid)),
       scope: OAUTH_SCOPE,
     },
   }
@@ -210,18 +230,23 @@ export async function exchangeToken(
     if (grant.redirectUri !== redirectUri || !verifyPkce(verifier, grant.codeChallenge)) {
       return oauthError(400, "invalid_grant", "redirect_uri or code_verifier does not match the authorization request.")
     }
-    return issueTokens(origin)
+    const cid = await createConnection(connectionName(grant.name, grant.redirectUri), new URL(grant.redirectUri).host)
+    return issueTokens(origin, cid)
   }
 
   if (form.grant_type === "refresh_token") {
     if (!form.refresh_token) return oauthError(400, "invalid_request", "refresh_token is required.")
     if (form.client_id && form.client_id !== OAUTH_CLIENT_ID) return oauthError(401, "invalid_client", "Unknown client_id.")
+    let cid: string
     try {
-      await verify(form.refresh_token, "refresh")
+      cid = connectionId(await verify(form.refresh_token, "refresh"))
     } catch {
       return oauthError(400, "invalid_grant", "Refresh token is invalid or expired.")
     }
-    return issueTokens(origin, form.refresh_token)
+    if (!(await touchConnection(cid))) {
+      return oauthError(400, "invalid_grant", "This connection was revoked.")
+    }
+    return issueTokens(origin, cid, form.refresh_token)
   }
 
   return oauthError(400, "unsupported_grant_type", "Supported grants: authorization_code, refresh_token.")
@@ -240,9 +265,11 @@ export async function requireMcpAccess(request: Request): Promise<ContentAccess 
   if (!token) return null
 
   try {
-    await verifyAccessToken(token, getOrigin(request.headers, request.url))
+    const { cid } = await verifyAccessToken(token, getOrigin(request.headers, request.url))
+    if (!(await touchConnection(cid))) return null
     return { kind: "api-key", user: { id: "blog-api", username: "blog-api" } }
   } catch {
+    // Bad token, revoked connection or DB down: fail closed.
     return null
   }
 }

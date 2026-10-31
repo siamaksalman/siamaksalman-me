@@ -1,7 +1,7 @@
 # Minimal OAuth Layer for `/api/mcp` — Design
 
 Date: 2026-10-06
-Status: Implemented
+Status: Implemented (amended 2026-10-31: tokens tied to `oauth_connections` rows, see below)
 
 ## Goal
 
@@ -84,3 +84,12 @@ All tokens are JWTs signed HS256 with `JWT_SECRET`, with a `typ`-style claim `us
 ## Out of scope
 
 Dynamic client registration, token revocation/introspection endpoints, multiple clients, scopes beyond `mcp`, refresh-token rotation.
+
+## Amendment 2026-10-31: Connected apps
+
+Stateless tokens left the admin with no record of which clients were connected (Grok, pi). Now:
+
+- Table `oauth_connections` (`pnpm migrate:oauth-connections`): `name`, `redirect_host`, `created_at`, `last_used_at`, `revoked_at`.
+- Consent page has a "Connection name" field (default: redirect host). The name rides in the auth code; a row is created at code exchange, so abandoned approvals leave no rows.
+- Access and refresh tokens carry `cid`. `/api/mcp` and the refresh grant check the row is not revoked and update `last_used_at` (one query). Tokens without `cid` (issued before this change) are rejected, so clients reconnect once.
+- Admin → Settings → Connected apps lists rows and revokes them (`GET /api/admin/oauth-connections`, `DELETE /api/admin/oauth-connections/[id]`).
