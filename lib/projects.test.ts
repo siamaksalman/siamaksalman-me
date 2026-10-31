@@ -109,3 +109,12 @@ describe("updateProject", () => {
     expect(await updateProject("nope", { published: true })).toBeNull()
   })
 })
+
+describe("createProject slug fallback", () => {
+  it("uses 'project' for a non-Latin name", async () => {
+    sqlMock.mockResolvedValueOnce([]) // slug exists check
+    sqlMock.mockResolvedValueOnce([row])
+    await createProject({ ...valid, name: "کشتیار" })
+    expect(valuesOf(1)[1]).toBe("project")
+  })
+})

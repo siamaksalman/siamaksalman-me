@@ -10,7 +10,7 @@ export async function GET(request: Request) {
       return unauthorized()
     }
 
-    const posts = await sql`SELECT * FROM posts ORDER BY created_at DESC`
+    const posts = await sql`SELECT id, title, slug, excerpt, content, published, seo_title, seo_description, seo_keywords, faq_suggestions, created_at, updated_at FROM posts ORDER BY created_at DESC`
     return NextResponse.json(posts)
   } catch (error) {
     console.error("[v0] Error fetching posts:", error)

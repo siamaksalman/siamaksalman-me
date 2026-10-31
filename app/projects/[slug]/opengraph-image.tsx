@@ -1,4 +1,5 @@
 import { getPublishedProjectBySlug } from "@/lib/projects"
+import { projectSummary } from "@/lib/project-summary"
 import { OG_CONTENT_TYPE, OG_SIZE, renderOgCard } from "@/lib/og"
 import { SITE_TITLE } from "@/lib/site"
 
@@ -15,6 +16,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   return renderOgCard({
     eyebrow: "Project",
     title: project.name,
-    description: project.seo_description || project.tagline || undefined,
+    description: projectSummary(project) || undefined,
   })
 }

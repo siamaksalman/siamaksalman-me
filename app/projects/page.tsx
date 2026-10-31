@@ -1,44 +1,51 @@
-import Link from "next/link"
-import type { Metadata } from "next"
-import { listProjects } from "@/lib/projects"
-import { getSiteUrl, SITE_NAME, TWITTER_HANDLE } from "@/lib/site"
+import Link from "next/link";
+import type { Metadata } from "next";
+import { listProjects } from "@/lib/projects";
+import { projectSummary } from "@/lib/project-summary";
+import { getSiteUrl, SITE_NAME, TWITTER_HANDLE } from "@/lib/site";
 import {
   buildBreadcrumbTrail,
   buildGraphJsonLd,
   buildProjectListSchema,
   serializeJsonLd,
-} from "@/lib/seo"
+} from "@/lib/seo";
 
-export const dynamic = "force-dynamic"
+export const dynamic = "force-dynamic";
 
-const TITLE = "Projects"
-const DESCRIPTION = "Products and open-source projects built by Siamak Salman."
+const TITLE = "Projects";
+const DESCRIPTION = "Products and open-source projects built by Siamak Salman.";
 
 // Next.js replaces (not merges) nested metadata objects, so repeat siteName/locale/card.
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/projects" },
-  openGraph: {
-    type: "website",
-    url: "/projects",
-    siteName: SITE_NAME,
-    locale: "en_US",
+export async function generateMetadata(): Promise<Metadata> {
+  const projects = await listProjects({ published: true });
+  return {
     title: TITLE,
     description: DESCRIPTION,
-  },
-  twitter: {
-    card: "summary_large_image",
-    site: TWITTER_HANDLE,
-    creator: TWITTER_HANDLE,
-    title: TITLE,
-    description: DESCRIPTION,
-  },
+    alternates: { canonical: "/projects" },
+    openGraph: {
+      type: "website",
+      url: "/projects",
+      siteName: SITE_NAME,
+      locale: "en_US",
+      title: TITLE,
+      description: DESCRIPTION,
+    },
+    twitter: {
+      card: "summary_large_image",
+      site: TWITTER_HANDLE,
+      creator: TWITTER_HANDLE,
+      title: TITLE,
+      description: DESCRIPTION,
+    },
+    ...(projects.length === 0
+      ? { robots: { index: false, follow: true } }
+      : {}),
+  };
 }
 
 export default async function ProjectsPage() {
-  const baseUrl = getSiteUrl()
-  const projects = await listProjects({ published: true })
+  const baseUrl = getSiteUrl();
+  const projects = await listProjects({ published: true });
 
   const jsonLd = buildGraphJsonLd([
     buildProjectListSchema(projects, baseUrl),
@@ -46,7 +53,7 @@ export default async function ProjectsPage() {
       { name: "Home", url: baseUrl },
       { name: "Projects", url: `${baseUrl}/projects` },
     ]),
-  ])
+  ]);
 
   return (
     <>
@@ -101,7 +108,9 @@ export default async function ProjectsPage() {
                       </Link>
                     </h2>
                     <p className="text-xs leading-relaxed text-muted-foreground mb-5">
-                      {project.tagline}
+                      {project.tagline.trim()
+                        ? project.tagline
+                        : projectSummary(project)}
                     </p>
                     <a
                       href={project.url}
@@ -119,5 +128,5 @@ export default async function ProjectsPage() {
         </div>
       </main>
     </>
-  )
+  );
 }

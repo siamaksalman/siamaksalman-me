@@ -11,7 +11,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     const { id } = await params
     const [post] = await sql`
-      SELECT * FROM posts WHERE id = ${id}
+      SELECT id, title, slug, excerpt, content, published, seo_title, seo_description, seo_keywords, faq_suggestions, created_at, updated_at FROM posts WHERE id = ${id}
     `
 
     if (!post) {
@@ -47,7 +47,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         published = ${published},
         updated_at = NOW()
       WHERE id = ${id}
-      RETURNING *
+      RETURNING id, title, slug, excerpt, content, published, seo_title, seo_description, seo_keywords, faq_suggestions, created_at, updated_at
     `
 
     if (!post) {
@@ -71,7 +71,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
     const { id } = await params
     const [post] = await sql`
-      DELETE FROM posts WHERE id = ${id} RETURNING *
+      DELETE FROM posts WHERE id = ${id} RETURNING id, title, slug, excerpt, content, published, seo_title, seo_description, seo_keywords, faq_suggestions, created_at, updated_at
     `
 
     if (!post) {

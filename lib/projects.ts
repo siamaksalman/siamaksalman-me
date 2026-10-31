@@ -3,6 +3,8 @@ import { sql } from "@/lib/db"
 import { createUniqueSlug, slugifyPostTitle } from "@/lib/posts"
 import type { Project } from "@/lib/types"
 
+export { projectSummary } from "@/lib/project-summary"
+
 export const httpUrl = z
   .string()
   .trim()
@@ -63,7 +65,7 @@ export async function getPublishedProjectBySlug(slug: string): Promise<Project |
 }
 
 export async function createProject(input: CreateProjectInput): Promise<Project> {
-  const slug = await createUniqueSlug(input.name, input.slug, projectSlugExists)
+  const slug = await createUniqueSlug(input.name, input.slug, projectSlugExists, "project")
   const [row] = await sql`
     INSERT INTO projects (name, slug, tagline, description, url, image_url, repo_url, sort_order, published, seo_title, seo_description, seo_keywords)
     VALUES (

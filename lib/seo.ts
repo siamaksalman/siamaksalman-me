@@ -1,5 +1,6 @@
 import type { Post, PostTranslation, Project } from "@/lib/types"
 import { SUPPORTED_LANGUAGES } from "@/lib/types"
+import { projectSummary } from "@/lib/project-summary"
 
 // Derived from SUPPORTED_LANGUAGES — single source of truth
 export const LOCALE_MAP: Record<string, string> = Object.fromEntries(
@@ -168,7 +169,7 @@ export function buildProjectSchema(
     "@type": "SoftwareApplication",
     "@id": `${pageUrl}#project`,
     name: project.name,
-    description: project.seo_description || project.tagline,
+    description: projectSummary(project),
     url: project.url,
     applicationCategory: "WebApplication",
     author: { "@id": `${baseUrl}/#person` },

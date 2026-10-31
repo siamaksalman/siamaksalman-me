@@ -4,6 +4,7 @@ import type { Metadata } from "next"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { getPublishedProjectBySlug } from "@/lib/projects"
+import { projectSummary } from "@/lib/project-summary"
 import { getSiteUrl, SITE_NAME, TWITTER_HANDLE } from "@/lib/site"
 import {
   buildBreadcrumbTrail,
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!project) return { title: "Project not found", robots: { index: false } }
 
   const title = project.seo_title || project.name
-  const description = project.seo_description || project.tagline
+  const description = projectSummary(project)
   const url = `/projects/${project.slug}`
 
   // Next.js replaces nested metadata objects, so repeat siteName/locale/card fields.

@@ -1,5 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { getPublishedPostsPage, parseListParams, type PostListItem } from "@/lib/post-search"
 import { buildListHref } from "@/lib/list-url"
 import { PostSearchForm } from "@/components/post-search-form"
@@ -166,6 +167,10 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
   const lang = typeof sp.lang === "string" && sp.lang ? sp.lang : "en"
   const { page: requestedPage, q } = parseListParams(sp)
   const { posts, total, page, totalPages } = await getPublishedPostsPage({ page: requestedPage, q })
+  // An explicit out-of-range page redirects to the clamped page so the canonical is valid.
+  if (page !== requestedPage && sp.page !== undefined) {
+    redirect(buildListHref({ page, q, lang }))
+  }
 
   const jsonLd = buildGraphJsonLd([
     buildWebSiteSchema(baseUrl),
