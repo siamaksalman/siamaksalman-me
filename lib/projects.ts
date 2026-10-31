@@ -14,7 +14,8 @@ export const httpUrl = z
 export const projectFields = {
   name: z.string().trim().min(1).max(120),
   tagline: z.string().trim().max(200).optional(),
-  description: z.string().min(1),
+  // Not trimmed (leading indentation is meaningful in Markdown), but must not be blank.
+  description: z.string().refine((s) => s.trim().length > 0, { message: "description is required" }),
   url: httpUrl,
   image_url: httpUrl.nullable().optional(),
   repo_url: httpUrl.nullable().optional(),

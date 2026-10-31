@@ -61,6 +61,11 @@ export async function DELETE(request: Request, { params }: RouteContext) {
   try {
     const access = await requireContentAccess(request)
     if (!access) return unauthorized()
+    // Deletion is admin-panel only: API keys (also used by MCP clients) may create,
+    // edit and unpublish projects, but not delete them.
+    if (access.kind !== "session") {
+      return NextResponse.json({ error: "Deleting projects requires an admin session" }, { status: 403 })
+    }
 
     const id = idSchema.safeParse((await params).id)
     if (!id.success) return notFound()

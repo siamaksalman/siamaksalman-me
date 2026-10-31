@@ -42,6 +42,8 @@ describe("createProjectSchema", () => {
   it("rejects bad image_url, blank name and long seo_title", () => {
     expect(createProjectSchema.safeParse({ ...valid, image_url: "data:image/png;base64,AAAA" }).success).toBe(false)
     expect(createProjectSchema.safeParse({ ...valid, name: "   " }).success).toBe(false)
+    expect(createProjectSchema.safeParse({ ...valid, description: " \n\t " }).success).toBe(false)
+    expect(updateProjectSchema.safeParse({ description: "   " }).success).toBe(false)
     expect(createProjectSchema.safeParse({ ...valid, seo_title: "x".repeat(61) }).success).toBe(false)
   })
 })

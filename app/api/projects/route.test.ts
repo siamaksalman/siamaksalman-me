@@ -44,7 +44,7 @@ const ctx = (id: string) => ({ params: Promise.resolve({ id }) })
 const valid = { name: "App", description: "d", url: "https://example.com" }
 
 beforeEach(() => {
-  accessMock.mockReset().mockResolvedValue({ type: "session" } as never)
+  accessMock.mockReset().mockResolvedValue({ kind: "session" } as never)
   for (const m of [listMock, getMock, createMock, updateMock, deleteMock]) m.mockReset()
   vi.spyOn(console, "error").mockImplementation(() => {})
 })
@@ -116,6 +116,11 @@ describe("[id]", () => {
     updateMock.mockResolvedValue(null)
     expect((await PATCH(req("PATCH", { name: "x" }), ctx(UUID))).status).toBe(404)
     expect((await PATCH(req("PATCH", { url: "ftp://x" }), ctx(UUID))).status).toBe(400)
+  })
+  it("DELETE rejects API-key access with 403 (deletion is admin-panel only)", async () => {
+    accessMock.mockResolvedValue({ kind: "api-key" } as never)
+    expect((await DELETE(req("DELETE"), ctx(UUID))).status).toBe(403)
+    expect(deleteMock).not.toHaveBeenCalled()
   })
   it("DELETE 404 for missing id, 200 when deleted", async () => {
     deleteMock.mockResolvedValue(false)
