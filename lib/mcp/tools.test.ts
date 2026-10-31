@@ -266,10 +266,14 @@ describe("registerTools", () => {
     expect([...capture().keys()].sort()).toEqual([
       "add_translation",
       "create_post",
+      "create_project",
       "get_post",
+      "get_project",
       "list_languages",
       "list_posts",
+      "list_projects",
       "update_post",
+      "update_project",
     ])
   })
 
