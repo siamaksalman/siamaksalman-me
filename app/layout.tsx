@@ -5,8 +5,11 @@ import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 
 import { StackProvider, StackTheme } from "@stackframe/stack"
+import { headers } from "next/headers"
 import { stackServerApp } from "@/lib/stack"
-import { getSiteUrl } from "@/lib/site"
+import { htmlLangAttributes, LOCALE_HEADER } from "@/lib/locale"
+import { HtmlLangSync } from "@/components/html-lang-sync"
+import { AUTHOR_NAME, FEED_ALTERNATE_TYPES, getSiteUrl, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, TWITTER_HANDLE } from "@/lib/site"
 
 import { Geist_Mono as V0_Font_Geist_Mono, DM_Serif_Display, Source_Serif_4 } from 'next/font/google'
 
@@ -28,46 +31,33 @@ const _sourceSerif = Source_Serif_4({
 
 export const metadata: Metadata = {
   title: {
-    default: "Siamak Salman — Fractional CTO & Writer",
-    template: "%s | Siamak Salman",
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and leadership.",
-  keywords: [
-    "Fractional CTO",
-    "Technical Leadership",
-    "Siamak Salman",
-    "Technology Strategy",
-    "Engineering Leadership",
-    "Software Architecture",
-  ],
-  authors: [{ name: "Siamak Salman" }],
-  creator: "Siamak Salman",
-  publisher: "Siamak Salman",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: AUTHOR_NAME, url: "/" }],
+  creator: AUTHOR_NAME,
+  publisher: AUTHOR_NAME,
   metadataBase: new URL(getSiteUrl()),
+  alternates: {
+    types: FEED_ALTERNATE_TYPES,
+  },
+  // og:image / twitter:image come from the file-based opengraph-image.tsx / twitter-image.tsx routes.
   openGraph: {
     type: "website",
     locale: "en_US",
     url: "/",
-    title: "Siamak Salman — Fractional CTO & Writer",
-    description:
-      "Strategic technology leadership for growing businesses. Writing on technology, leadership, and building things that matter.",
-    siteName: "Siamak Salman",
-    images: [
-      {
-        url: "/placeholder-user.jpg",
-        width: 800,
-        height: 600,
-        alt: "Siamak Salman — Fractional CTO & Writer",
-      },
-    ],
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    siteName: SITE_NAME,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Siamak Salman — Fractional CTO & Writer",
-    description:
-      "Strategic technology leadership for growing businesses.",
-    creator: "@siamaksalman",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    site: TWITTER_HANDLE,
+    creator: TWITTER_HANDLE,
   },
   robots: {
     index: true,
@@ -80,7 +70,6 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  generator: "v0.app",
   icons: {
     icon: [
       {
@@ -100,16 +89,18 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const { lang, dir } = htmlLangAttributes((await headers()).get(LOCALE_HEADER))
   if (!stackServerApp) {
     return (
-      <html lang="en" className={`${_dmSerif.variable} ${_sourceSerif.variable} ${_geistMono.variable}`}>
+      <html lang={lang} dir={dir} className={`${_dmSerif.variable} ${_sourceSerif.variable} ${_geistMono.variable}`}>
         <body className="font-sans antialiased">
           {children}
+          <HtmlLangSync />
           <Analytics />
         </body>
       </html>
@@ -117,8 +108,9 @@ export default function RootLayout({
   }
 
   return (
-    <html lang="en" className={`${_dmSerif.variable} ${_sourceSerif.variable} ${_geistMono.variable}`}>
+    <html lang={lang} dir={dir} className={`${_dmSerif.variable} ${_sourceSerif.variable} ${_geistMono.variable}`}>
       <body className="font-sans antialiased">
+        <HtmlLangSync />
         <StackProvider app={stackServerApp}>
           <StackTheme>{children}</StackTheme>
         </StackProvider>

@@ -13,8 +13,9 @@ import {
   buildGraphJsonLd,
   buildLocalizedPostUrls,
   serializeJsonLd,
+  toOgLocale,
 } from "@/lib/seo"
-import { getSiteUrl } from "@/lib/site"
+import { FEED_ALTERNATE_TYPES, getSiteUrl, SITE_NAME, TWITTER_HANDLE } from "@/lib/site"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const postUrl = `${baseUrl}/posts/${slug}`
 
   const [post] = await sql`SELECT * FROM posts WHERE slug = ${slug} AND published = true`
-  if (!post) return { title: "Post Not Found" }
+  if (!post) return { title: "Post Not Found", robots: { index: false, follow: false } }
 
   const allTranslations = (await sql`
     SELECT locale_code FROM post_translations WHERE post_id = ${post.id}
@@ -67,25 +68,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       publishedTime: post.created_at,
       modifiedTime: post.updated_at || post.created_at,
       authors: ["Siamak Salman"],
+      siteName: SITE_NAME,
+      section: "Writing",
       locale: "en_US",
-      images: [
-        {
-          url: `${baseUrl}/placeholder-user.jpg`,
-          width: 800,
-          height: 600,
-          alt: post.title,
-        },
-      ],
+      alternateLocale: allTranslations.map((t) => toOgLocale(t.locale_code)),
     },
     twitter: {
       card: "summary_large_image",
       title: metaTitle,
       description: metaDescription,
-      creator: "@siamaksalman",
+      site: TWITTER_HANDLE,
+      creator: TWITTER_HANDLE,
     },
     alternates: {
       canonical: postUrl,
       languages: hreflangAlternates,
+      types: FEED_ALTERNATE_TYPES,
     },
   }
 }

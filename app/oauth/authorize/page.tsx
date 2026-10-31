@@ -4,6 +4,11 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { getSession } from "@/lib/auth"
 import { buildRedirect, hashAuthorizeRequest, signCsrf, toParamRecord, validateAuthorizeParams } from "@/lib/oauth"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+}
 
 export const dynamic = "force-dynamic"
 
