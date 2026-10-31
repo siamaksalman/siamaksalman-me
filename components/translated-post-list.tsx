@@ -6,7 +6,7 @@ import { useEffect, useState } from "react"
 import { PostIllustration } from "@/components/post-illustration"
 
 interface Post {
-  id: number
+  id: string
   title: string
   slug: string
   excerpt: string
@@ -36,8 +36,8 @@ function readTime(content: string) {
 export function TranslatedPostList({ initialPosts }: { initialPosts: Post[] }) {
   const searchParams = useSearchParams()
   const currentLang = searchParams.get("lang") || "en"
-  const [posts] = useState<Post[]>(initialPosts)
-  const [translations, setTranslations] = useState<Record<number, Translation>>({})
+  const posts = initialPosts
+  const [translations, setTranslations] = useState<Record<string, Translation>>({})
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export function TranslatedPostList({ initialPosts }: { initialPosts: Post[] }) {
 
     const fetchTranslations = async () => {
       setLoading(true)
-      const translationsMap: Record<number, Translation> = {}
+      const translationsMap: Record<string, Translation> = {}
       try {
         await Promise.all(
           posts.map(async (post) => {
