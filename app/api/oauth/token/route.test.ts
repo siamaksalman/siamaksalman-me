@@ -1,6 +1,12 @@
 import { createHash } from "node:crypto"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+vi.mock("@/lib/oauth-connections", () => ({
+  MAX_CONNECTION_NAME_LENGTH: 80,
+  createConnection: vi.fn().mockResolvedValue("11111111-2222-3333-4444-555555555555"),
+  touchConnection: vi.fn().mockResolvedValue(true),
+}))
+
 import { OAUTH_CLIENT_ID, signCode } from "@/lib/oauth"
 import { POST } from "@/app/api/oauth/token/route"
 

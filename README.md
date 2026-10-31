@@ -60,4 +60,6 @@ Panel keys also work on the REST content routes. `BLOG_WRITE_API_KEY` still work
 | Scopes | `mcp` |
 | Token Auth Method | `none (PKCE only)` |
 
-Connecting opens a consent page; log in as admin and approve. Access tokens last 1 hour and refresh automatically for 30 days. Tokens are stateless and cannot be revoked individually; rotating `JWT_SECRET` invalidates all of them (and admin sessions). Optionally restrict callbacks with `OAUTH_REDIRECT_URIS` (comma-separated, exact match).
+Run the migration once: `pnpm migrate:oauth-connections` (needs `DATABASE_URL`).
+
+Connecting opens a consent page; log in as admin, name the connection (e.g. "Grok", "pi") and approve. Every client you connect is listed separately in **Admin → Settings → Connected apps**, with last-used time and a Revoke button that cuts it off right away. Access tokens last 1 hour and refresh automatically for 30 days. Rotating `JWT_SECRET` still invalidates everything (and admin sessions). Optionally restrict callbacks with `OAUTH_REDIRECT_URIS` (comma-separated, exact match).

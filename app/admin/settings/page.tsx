@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { ArrowLeft, Lock, LockOpen, Eye, EyeOff, ShieldCheck, AlertTriangle } from "lucide-react"
 import Link from "next/link"
 import { ApiKeysCard } from "@/components/admin/api-keys-card"
+import { OAuthConnectionsCard } from "@/components/admin/oauth-connections-card"
 
 function PasswordStrength({ password }: { password: string }) {
   const checks = [
@@ -346,6 +347,7 @@ export default function SettingsPage() {
         </div>
 
         <ApiKeysCard />
+        <OAuthConnectionsCard />
 
         {/* Recovery link */}
         <p className="text-center text-xs text-neutral-400 mt-6">

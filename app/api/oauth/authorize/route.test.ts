@@ -1,6 +1,12 @@
 import { createHash } from "node:crypto"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+vi.mock("@/lib/oauth-connections", () => ({
+  MAX_CONNECTION_NAME_LENGTH: 80,
+  createConnection: vi.fn().mockResolvedValue("11111111-2222-3333-4444-555555555555"),
+  touchConnection: vi.fn().mockResolvedValue(true),
+}))
+
 vi.mock("@/lib/auth", () => ({ getSession: vi.fn() }))
 
 import { getSession } from "@/lib/auth"
@@ -51,6 +57,13 @@ describe("POST /api/oauth/authorize", () => {
       redirectUri: REDIRECT,
       codeChallenge: CHALLENGE,
     })
+  })
+
+  it("carries the connection name into the code, defaulting to the redirect host", async () => {
+    const named = new URL((await submit({ name: "Grok" })).headers.get("location")!)
+    await expect(verifyCode(named.searchParams.get("code")!)).resolves.toMatchObject({ name: "Grok" })
+    const unnamed = new URL((await submit({ name: "   " })).headers.get("location")!)
+    await expect(verifyCode(unnamed.searchParams.get("code")!)).resolves.toMatchObject({ name: "grok.example" })
   })
 
   it("denies: redirects with access_denied and no code", async () => {

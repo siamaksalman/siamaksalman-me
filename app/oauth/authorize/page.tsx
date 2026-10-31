@@ -2,7 +2,10 @@ import { redirect } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { getSession } from "@/lib/auth"
+import { MAX_CONNECTION_NAME_LENGTH } from "@/lib/oauth-connections"
 import { buildRedirect, hashAuthorizeRequest, signCsrf, toParamRecord, validateAuthorizeParams } from "@/lib/oauth"
 import type { Metadata } from "next"
 
@@ -65,7 +68,18 @@ export default async function AuthorizePage({
         An application wants to publish and manage posts on this blog through MCP. After approval it will redirect to{" "}
         <strong className="text-foreground break-all">{host}</strong>. Only approve if you started this connection.
       </p>
-      <form method="POST" action="/api/oauth/authorize" className="flex gap-2">
+      <form method="POST" action="/api/oauth/authorize" className="space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="connection-name">Connection name</Label>
+          <Input
+            id="connection-name"
+            name="name"
+            defaultValue={host}
+            maxLength={MAX_CONNECTION_NAME_LENGTH}
+            placeholder="e.g. Grok, pi"
+          />
+          <p className="text-xs text-muted-foreground">Shown in Admin → Settings → Connected apps, where you can revoke it.</p>
+        </div>
         <input type="hidden" name="response_type" value="code" />
         <input type="hidden" name="client_id" value={request.clientId} />
         <input type="hidden" name="redirect_uri" value={request.redirectUri} />
@@ -73,12 +87,14 @@ export default async function AuthorizePage({
         <input type="hidden" name="code_challenge_method" value="S256" />
         {request.state !== null && <input type="hidden" name="state" value={request.state} />}
         <input type="hidden" name="csrf" value={csrf} />
-        <Button type="submit" name="decision" value="approve">
-          Approve
-        </Button>
-        <Button type="submit" name="decision" value="deny" variant="outline">
-          Deny
-        </Button>
+        <div className="flex gap-2">
+          <Button type="submit" name="decision" value="approve">
+            Approve
+          </Button>
+          <Button type="submit" name="decision" value="deny" variant="outline">
+            Deny
+          </Button>
+        </div>
       </form>
     </Message>
   )

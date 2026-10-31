@@ -3,8 +3,14 @@ import { SignJWT } from "jose"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@/lib/content-auth", () => ({ requireApiKeyAccess: vi.fn() }))
+vi.mock("@/lib/oauth-connections", () => ({
+  MAX_CONNECTION_NAME_LENGTH: 80,
+  createConnection: vi.fn(),
+  touchConnection: vi.fn(),
+}))
 
 import { requireApiKeyAccess } from "@/lib/content-auth"
+import { createConnection, touchConnection } from "@/lib/oauth-connections"
 import {
   OAUTH_CLIENT_ID,
   exchangeToken,
@@ -28,12 +34,18 @@ const REDIRECT = "https://grok.example/callback"
 const VERIFIER = "v".repeat(64)
 const CHALLENGE = createHash("sha256").update(VERIFIER).digest("base64url")
 
+const CID = "11111111-2222-3333-4444-555555555555"
+
 const apiKeyMock = vi.mocked(requireApiKeyAccess)
+const createMock = vi.mocked(createConnection)
+const touchMock = vi.mocked(touchConnection)
 
 beforeEach(() => {
   vi.stubEnv("JWT_SECRET", SECRET)
   vi.stubEnv("OAUTH_REDIRECT_URIS", "")
   apiKeyMock.mockReset().mockResolvedValue(null)
+  createMock.mockReset().mockResolvedValue(CID)
+  touchMock.mockReset().mockResolvedValue(true)
 })
 
 afterEach(() => {
@@ -44,7 +56,7 @@ afterEach(() => {
 describe("secret guard", () => {
   it.each([[""], ["your-secret-key-change-in-production"]])("refuses to sign with JWT_SECRET=%j", async (value) => {
     vi.stubEnv("JWT_SECRET", value)
-    await expect(signAccessToken(ORIGIN)).rejects.toThrow(/JWT_SECRET/)
+    await expect(signAccessToken(ORIGIN, CID)).rejects.toThrow(/JWT_SECRET/)
   })
 })
 
@@ -143,17 +155,17 @@ describe("tokens", () => {
   })
 
   it("rejects a tampered token", async () => {
-    const token = await signAccessToken(ORIGIN)
+    const token = await signAccessToken(ORIGIN, CID)
     await expect(verifyAccessToken(`${token.slice(0, -2)}xx`, ORIGIN)).rejects.toThrow()
   })
 
   it("rejects an access token for a different audience", async () => {
-    const token = await signAccessToken("https://other.example")
+    const token = await signAccessToken("https://other.example", CID)
     await expect(verifyAccessToken(token, ORIGIN)).rejects.toThrow()
   })
 
   it("does not accept a refresh token or a code as an access token", async () => {
-    await expect(verifyAccessToken(await signRefreshToken(), ORIGIN)).rejects.toThrow()
+    await expect(verifyAccessToken(await signRefreshToken(CID), ORIGIN)).rejects.toThrow()
     const code = await signCode({ redirectUri: REDIRECT, codeChallenge: CHALLENGE })
     await expect(verifyAccessToken(code, ORIGIN)).rejects.toThrow()
   })
@@ -168,7 +180,7 @@ describe("tokens", () => {
 
   it("rejects an expired access token", async () => {
     vi.useFakeTimers()
-    const token = await signAccessToken(ORIGIN)
+    const token = await signAccessToken(ORIGIN, CID)
     vi.advanceTimersByTime(3_601_000)
     await expect(verifyAccessToken(token, ORIGIN)).rejects.toThrow()
   })
@@ -196,7 +208,31 @@ describe("exchangeToken", () => {
     const { status, body } = await exchangeToken(await codeGrant(), ORIGIN)
     expect(status).toBe(200)
     expect(body).toMatchObject({ token_type: "Bearer", expires_in: 3600, scope: "mcp" })
-    await expect(verifyAccessToken((body as { access_token: string }).access_token, ORIGIN)).resolves.toBeTruthy()
+    await expect(verifyAccessToken((body as { access_token: string }).access_token, ORIGIN)).resolves.toMatchObject({
+      cid: CID,
+    })
+    expect(createMock).toHaveBeenCalledWith("grok.example", "grok.example", expect.any(String))
+  })
+
+  it("rejects a replayed authorization code", async () => {
+    const grant = await codeGrant()
+    expect((await exchangeToken(grant, ORIGIN)).status).toBe(200)
+    createMock.mockResolvedValueOnce(null) // code_jti already recorded
+    expect(await exchangeToken(grant, ORIGIN)).toMatchObject({ status: 400, body: { error: "invalid_grant" } })
+    const [first, second] = createMock.mock.calls
+    expect(second[2]).toBe(first[2])
+  })
+
+  it("records each login as its own named connection", async () => {
+    const code = await signCode({ redirectUri: REDIRECT, codeChallenge: CHALLENGE, name: "  Grok  " })
+    await exchangeToken(await codeGrant({ code }), ORIGIN)
+    createMock.mockResolvedValueOnce("other-cid")
+    const piCode = await signCode({ redirectUri: "http://localhost:4567/cb", codeChallenge: CHALLENGE, name: "pi" })
+    await exchangeToken(await codeGrant({ code: piCode, redirect_uri: "http://localhost:4567/cb" }), ORIGIN)
+    expect(createMock.mock.calls).toEqual([
+      ["Grok", "grok.example", expect.any(String)],
+      ["pi", "localhost:4567", expect.any(String)],
+    ])
   })
 
   it("rejects a wrong verifier, redirect_uri or client_id", async () => {
@@ -222,15 +258,35 @@ describe("exchangeToken", () => {
   })
 
   it("refreshes an access token", async () => {
-    const refresh = await signRefreshToken()
+    const refresh = await signRefreshToken(CID)
     const { status, body } = await exchangeToken({ grant_type: "refresh_token", refresh_token: refresh }, ORIGIN)
     expect(status).toBe(200)
     await expect(verifyAccessToken((body as { access_token: string }).access_token, ORIGIN)).resolves.toBeTruthy()
   })
 
+  it("rejects a refresh token whose connection was revoked", async () => {
+    touchMock.mockResolvedValue(false)
+    const refresh = await signRefreshToken(CID)
+    expect(await exchangeToken({ grant_type: "refresh_token", refresh_token: refresh }, ORIGIN)).toMatchObject({
+      status: 400,
+      body: { error: "invalid_grant" },
+    })
+    expect(touchMock).toHaveBeenCalledWith(CID)
+  })
+
+  it("rejects a refresh token issued before connections existed (no cid)", async () => {
+    const legacy = await new SignJWT({ use: "refresh", client_id: OAUTH_CLIENT_ID, scope: "mcp" })
+      .setProtectedHeader({ alg: "HS256" })
+      .setExpirationTime("1h")
+      .sign(new TextEncoder().encode(SECRET))
+    expect((await exchangeToken({ grant_type: "refresh_token", refresh_token: legacy }, ORIGIN)).body).toMatchObject({
+      error: "invalid_grant",
+    })
+  })
+
   it("rejects an expired refresh token", async () => {
     vi.useFakeTimers()
-    const refresh = await signRefreshToken()
+    const refresh = await signRefreshToken(CID)
     vi.advanceTimersByTime(31 * 24 * 3600 * 1000)
     expect((await exchangeToken({ grant_type: "refresh_token", refresh_token: refresh }, ORIGIN)).body).toMatchObject({
       error: "invalid_grant",
@@ -265,18 +321,31 @@ describe("requireMcpAccess", () => {
   })
 
   it("accepts a valid OAuth access token", async () => {
-    const token = await signAccessToken(ORIGIN)
+    const token = await signAccessToken(ORIGIN, CID)
     await expect(requireMcpAccess(req(token))).resolves.toMatchObject({ kind: "api-key" })
   })
 
   it("rejects forged, wrong-audience and missing tokens", async () => {
     await expect(requireMcpAccess(req("not-a-jwt"))).resolves.toBeNull()
-    await expect(requireMcpAccess(req(await signAccessToken("https://other.example")))).resolves.toBeNull()
+    await expect(requireMcpAccess(req(await signAccessToken("https://other.example", CID)))).resolves.toBeNull()
     await expect(requireMcpAccess(req())).resolves.toBeNull()
   })
 
+  it("rejects a token whose connection was revoked, and records use otherwise", async () => {
+    const token = await signAccessToken(ORIGIN, CID)
+    await expect(requireMcpAccess(req(token))).resolves.not.toBeNull()
+    expect(touchMock).toHaveBeenCalledWith(CID)
+    touchMock.mockResolvedValue(false)
+    await expect(requireMcpAccess(req(token))).resolves.toBeNull()
+  })
+
+  it("fails closed when the connection lookup throws", async () => {
+    touchMock.mockRejectedValue(new Error("db down"))
+    await expect(requireMcpAccess(req(await signAccessToken(ORIGIN, CID)))).resolves.toBeNull()
+  })
+
   it("fails closed when the secret guard throws", async () => {
-    const token = await signAccessToken(ORIGIN)
+    const token = await signAccessToken(ORIGIN, CID)
     vi.stubEnv("JWT_SECRET", "")
     await expect(requireMcpAccess(req(token))).resolves.toBeNull()
   })

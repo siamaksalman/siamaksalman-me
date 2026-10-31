@@ -8,6 +8,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "migrate:api-keys": "node scripts/migrate-api-keys.js",
+    "migrate:oauth-connections": "node scripts/migrate-oauth-connections.js",
     "start": "next start",
     "migrate:security": "node --experimental-vm-modules scripts/migrate-admin-security.js",
     "migrate:seo": "node --experimental-vm-modules scripts/migrate-seo-geo.js",

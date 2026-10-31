@@ -37,7 +37,11 @@ export async function POST(request: Request) {
     return redirectTo(buildRedirect(authRequest.redirectUri, { error: "access_denied", state: authRequest.state }))
   }
 
-  const code = await signCode({ redirectUri: authRequest.redirectUri, codeChallenge: authRequest.codeChallenge })
+  const code = await signCode({
+    redirectUri: authRequest.redirectUri,
+    codeChallenge: authRequest.codeChallenge,
+    name: form.name,
+  })
   return redirectTo(buildRedirect(authRequest.redirectUri, { code, state: authRequest.state }))
 }
 
