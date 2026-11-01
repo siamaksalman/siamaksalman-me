@@ -265,8 +265,6 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
                   Siamak<br />Salman
                 </h1>
 
-                <CrowTitle className="w-64 md:w-80 -ml-1 mb-6" />
-
                 <p className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground mb-6">
                   Fractional CTO · Technical Leadership · Writer
                 </p>
@@ -479,7 +477,10 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
           {/* ── Footer ───────────────────────────────────────────────────── */}
           <CrowRule crow="branch" className="right-[4%] md:right-[6%]" crowClassName="h-11 md:h-12" />
           <footer className="py-8">
-            <MaaritealCredit className="mb-6" />
+            <div className="mb-6">
+              <CrowTitle className="w-40 md:w-48 -ml-1 mb-2" />
+              <MaaritealCredit />
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="font-mono text-[9px] tracking-widest uppercase text-muted-foreground">
                 © {new Date().getFullYear()} Siamak Salman
