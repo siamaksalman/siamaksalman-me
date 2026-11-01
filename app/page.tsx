@@ -478,7 +478,7 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
           <CrowRule crow="branch" className="right-[4%] md:right-[6%]" crowClassName="h-11 md:h-12" />
           <footer className="py-8">
             <div className="mb-6">
-              <CrowTitle className="w-40 md:w-48 -ml-1 mb-2" />
+              <CrowTitle className="w-40 md:w-48 mb-2" />
               <MaaritealCredit />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-4">
