@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 vi.mock("@/lib/db", () => ({ sql: vi.fn() }))
 
 import { sql } from "@/lib/db"
-import { buildPrefixQuery, escapeLike, getPublishedPostsPage, parseListParams, POSTS_PAGE_SIZE } from "@/lib/post-search"
+import { escapeLike, getPublishedPostsPage, parseListParams, POSTS_PAGE_SIZE } from "@/lib/post-search"
 
 const sqlMock = vi.mocked(sql)
 const valuesOf = (call: number) => sqlMock.mock.calls[call].slice(1)
@@ -38,37 +38,6 @@ describe("escapeLike", () => {
   })
 })
 
-describe("buildPrefixQuery", () => {
-  it("ANDs lowercased prefix terms", () => {
-    expect(buildPrefixQuery("LLM")).toBe("llm:*")
-    expect(buildPrefixQuery("Software  Durable")).toBe("software:* & durable:*")
-  })
-  it("strips tsquery syntax so output is always valid", () => {
-    expect(buildPrefixQuery("foo & bar:* | !baz (qux)")).toBe("foo:* & bar:* & baz:* & qux:*")
-    expect(buildPrefixQuery("don't")).toBe("don:*")
-  })
-  it("keeps non-latin letters and digits", () => {
-    expect(buildPrefixQuery("café 2026")).toBe("café:* & 2026:*")
-  })
-  it("drops terms shorter than 3 characters", () => {
-    expect(buildPrefixQuery("AI")).toBeNull()
-    expect(buildPrefixQuery("a & b:*")).toBeNull()
-    expect(buildPrefixQuery("AI agents")).toBe("agents:*")
-  })
-  it("returns null when websearch operators are used", () => {
-    expect(buildPrefixQuery('"definition of done"')).toBeNull()
-    expect(buildPrefixQuery("llms or allocator")).toBeNull()
-    expect(buildPrefixQuery("factory -harness")).toBeNull()
-  })
-  it("still allows hyphenated words and words containing 'or'", () => {
-    expect(buildPrefixQuery("multi-agent")).toBe("multi:* & agent:*")
-    expect(buildPrefixQuery("orchestrator")).toBe("orchestrator:*")
-  })
-  it("caps the number of terms", () => {
-    expect(buildPrefixQuery(Array.from({ length: 20 }, (_, i) => `word${i}`).join(" "))!.split(" & ")).toHaveLength(8)
-  })
-})
-
 describe("getPublishedPostsPage", () => {
   it("pages without q", async () => {
     sqlMock.mockResolvedValueOnce([{ total: 25 }] as never).mockResolvedValueOnce(rows(10) as never)
@@ -90,23 +59,32 @@ describe("getPublishedPostsPage", () => {
     expect(r).toEqual({ posts: [], total: 0, page: 1, totalPages: 1 })
     expect(valuesOf(1)).toEqual(expect.arrayContaining([10, 0]))
   })
-  it("binds q safely", async () => {
-    sqlMock.mockResolvedValueOnce([{ total: 1 }] as never).mockResolvedValueOnce(rows(1) as never)
-    await getPublishedPostsPage({ page: 1, q: "a & b:*" })
-    for (const i of [0, 1]) {
-      expect(textOf(i)).toContain("websearch_to_tsquery('english',")
-      expect(textOf(i)).not.toContain("a & b:*")
-      expect(valuesOf(i)).toContain("a & b:*")
-      expect(valuesOf(i)).toContain("%a & b:*%")
-      expect(textOf(i)).toContain("to_tsquery('simple',")
-    }
+  it("runs a search as one query and returns the total with the page", async () => {
+    sqlMock.mockResolvedValueOnce([
+      { id: "1", total: 12, current_page: 2 },
+      { id: "2", total: 12, current_page: 2 },
+    ] as never)
+    const r = await getPublishedPostsPage({ page: 2, q: "LLM" })
+    expect(sqlMock).toHaveBeenCalledTimes(1)
+    expect(r).toEqual({ posts: [{ id: "1" }, { id: "2" }], total: 12, page: 2, totalPages: 2 })
   })
-  it("binds the prefix query as a parameter", async () => {
-    sqlMock.mockResolvedValueOnce([{ total: 1 }] as never).mockResolvedValueOnce(rows(1) as never)
-    await getPublishedPostsPage({ page: 1, q: "LLM" })
-    for (const i of [0, 1]) {
-      expect(textOf(i)).not.toContain("llm:*")
-      expect(valuesOf(i)).toContain("llm:*")
-    }
+  it("returns an empty first page when nothing matches", async () => {
+    sqlMock.mockResolvedValueOnce([] as never)
+    const r = await getPublishedPostsPage({ page: 4, q: "kubernetes" })
+    expect(r).toEqual({ posts: [], total: 0, page: 1, totalPages: 1 })
+  })
+  it("binds q safely", async () => {
+    sqlMock.mockResolvedValueOnce([] as never)
+    await getPublishedPostsPage({ page: 1, q: "a & b:*" })
+    expect(textOf(0)).toContain("websearch_to_tsquery('english',")
+    expect(textOf(0)).not.toContain("a & b:*")
+    expect(valuesOf(0)).toContain("a & b:*")
+    expect(valuesOf(0)).toContain("%a & b:*%")
+  })
+  it("never binds the body pattern for queries under 3 characters", async () => {
+    sqlMock.mockResolvedValueOnce([] as never)
+    await getPublishedPostsPage({ page: 1, q: "a" })
+    expect(valuesOf(0)).toContain("%a%")
+    expect(valuesOf(0)).toContain(null)
   })
 })
