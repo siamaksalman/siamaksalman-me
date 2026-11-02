@@ -13,7 +13,7 @@ const MUTED = "#6b6560"
 let portraitDataUri: Promise<string> | null = null
 
 function getPortrait() {
-  portraitDataUri ??= readFile(join(process.cwd(), "public", "placeholder-user.jpg")).then(
+  portraitDataUri ??= readFile(join(process.cwd(), "public", "siamak-salman.jpg")).then(
     (buf) => `data:image/jpeg;base64,${buf.toString("base64")}`,
   )
   return portraitDataUri

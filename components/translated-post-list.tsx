@@ -5,14 +5,14 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { PostIllustration } from "@/components/post-illustration"
 
-interface Post {
+// Deliberately no `content`: full post bodies would be serialized into the page payload.
+export interface PostListCard {
   id: string
   title: string
   slug: string
   excerpt: string
-  content: string
   created_at: string
-  published: boolean
+  readMinutes: number
 }
 
 interface Translation {
@@ -29,11 +29,7 @@ function formatDate(dateStr: string) {
   })
 }
 
-function readTime(content: string) {
-  return Math.max(1, Math.ceil(content.trim().split(/\s+/).length / 200))
-}
-
-export function TranslatedPostList({ initialPosts }: { initialPosts: Post[] }) {
+export function TranslatedPostList({ initialPosts }: { initialPosts: PostListCard[] }) {
   const searchParams = useSearchParams()
   const currentLang = searchParams.get("lang") || "en"
   const posts = initialPosts
@@ -85,14 +81,16 @@ export function TranslatedPostList({ initialPosts }: { initialPosts: Post[] }) {
         const displaySlug = post.slug
         const isTranslated = currentLang !== "en" && !!translation
         const href = currentLang !== "en" ? `/${currentLang}/posts/${displaySlug}` : `/posts/${displaySlug}`
-        const mins = readTime(post.content)
+        const mins = post.readMinutes
 
         return (
           <article key={post.id} className="post-entry animate-fade-up border-b border-border py-8">
             <PostIllustration index={index} />
 
             <h2 className="font-serif text-xl md:text-2xl leading-snug tracking-tight mb-2">
-              {displayTitle}
+              <Link href={href} className="hover:text-gold transition-colors">
+                {displayTitle}
+              </Link>
               {isTranslated && (
                 <span className="ml-2 font-mono text-[9px] tracking-widest uppercase text-gold border border-gold/30 px-1 py-0.5 align-middle">
                   TR
@@ -110,6 +108,7 @@ export function TranslatedPostList({ initialPosts }: { initialPosts: Post[] }) {
 
             <Link
               href={href}
+              aria-label={`Continue reading: ${displayTitle}`}
               className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors border-b border-muted-foreground/30 hover:border-foreground pb-px"
             >
               Continue reading →

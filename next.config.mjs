@@ -45,12 +45,16 @@ const nextConfig = {
       ja: "ja-JP",
       ko: "ko-KR",
     }
-    return Object.entries(localeMap).map(([code, locale]) => ({
-      source: "/posts/:slug",
-      has: [{ type: "query", key: "lang", value: code }],
-      destination: `/${locale}/posts/:slug`,
-      permanent: true,
-    }))
+    return [
+      // Portrait was renamed; keep the old URL working for search engines and social caches.
+      { source: "/placeholder-user.jpg", destination: "/siamak-salman.jpg", permanent: true },
+      ...Object.entries(localeMap).map(([code, locale]) => ({
+        source: "/posts/:slug",
+        has: [{ type: "query", key: "lang", value: code }],
+        destination: `/${locale}/posts/:slug`,
+        permanent: true,
+      })),
+    ]
   },
 }
 
