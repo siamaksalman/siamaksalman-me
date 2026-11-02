@@ -19,30 +19,29 @@ export function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, (c) => "\\" + c)
 }
 
-const MIN_PREFIX_LEN = 3
-const MAX_PREFIX_TERMS = 8
+/** Shorter queries would substring-match almost every post body ("a", "I"). */
+const MIN_BODY_SUBSTRING_LEN = 3
 
 /**
- * Builds a `to_tsquery('simple', …)` prefix query ("llm:* & orch:*") so partial words and
- * unstemmed forms still match post bodies (e.g. "LLM" finds "LLMs", which the English
- * stemmer leaves as 'llms'). Tokens are letters/digits only, so the output is always valid
- * tsquery syntax. Returns null when the query uses websearch operators (quotes, OR, -term),
- * since a plain AND of prefixes would override them.
+ * Postgres regexes (bound as parameters) that rewrite the text form of a tsquery, where each
+ * lexeme is single-quoted with embedded quotes doubled ('llm' & !'har'):
+ * 1. every lexeme becomes a prefix: 'llm' -> 'llm':*
+ * 2. one- and two-letter lexemes stay exact, so "AI" doesn't match "aim"
+ * 3. negated lexemes stay exact, so "-harness" doesn't exclude "hard"
  */
-export function buildPrefixQuery(q: string): string | null {
-  if (/["]/.test(q) || /(^|\s)-\S/.test(q) || /(^|\s)or(\s|$)/i.test(q)) return null
-  const tokens = (q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((t) => t.length >= MIN_PREFIX_LEN)
-  if (tokens.length === 0) return null
-  return tokens
-    .slice(0, MAX_PREFIX_TERMS)
-    .map((t) => `${t}:*`)
-    .join(" & ")
-}
+const LEXEME = String.raw`'((?:[^']|'')*)'`
+const SHORT_PREFIXED = String.raw`'((?:[^']|''){1,2})':\*`
+const NEGATED_PREFIXED = String.raw`!'((?:[^']|'')*)':\*`
+const AS_PREFIX = String.raw`'\1':*`
+const AS_EXACT = String.raw`'\1'`
+const AS_NEGATED_EXACT = String.raw`!'\1'`
 
 export type PostListItem = Pick<
   Post,
   "id" | "title" | "slug" | "excerpt" | "content" | "created_at" | "updated_at" | "published"
 >
+
+type SearchRow = PostListItem & { total: number; current_page: number }
 
 export async function getPublishedPostsPage(opts: {
   page: number
@@ -52,42 +51,58 @@ export async function getPublishedPostsPage(opts: {
   const pageSize = opts.pageSize ?? POSTS_PAGE_SIZE
   const q = opts.q
 
-  let total: number
   if (q) {
     const like = "%" + escapeLike(q) + "%"
-    // null when unusable: to_tsquery(NULL) is NULL, so that branch simply never matches.
-    // Queries made only of stopwords ("why", "how to") reduce to an empty tsquery (numnode = 0);
-    // only then is the body substring-matched, so real words keep word-based matching.
-    const prefix = buildPrefixQuery(q)
-    const countRows = await sql`
-      SELECT COUNT(*)::int AS total FROM posts
-      WHERE published = true AND (
-        search_vector @@ websearch_to_tsquery('english', ${q})
-        OR search_vector @@ to_tsquery('simple', ${prefix})
-        OR title ILIKE ${like} OR excerpt ILIKE ${like}
-        OR (numnode(websearch_to_tsquery('english', ${q})) = 0 AND content ILIKE ${like})
-      )`
-    total = Number(countRows[0]?.total ?? 0)
-    const totalPages = Math.max(1, Math.ceil(total / pageSize))
-    const page = Math.min(Math.max(1, opts.page), totalPages)
-    const offset = (page - 1) * pageSize
-    const posts = await sql`
-      SELECT id, title, slug, excerpt, content, created_at, updated_at, published FROM posts
-      WHERE published = true AND (
-        search_vector @@ websearch_to_tsquery('english', ${q})
-        OR search_vector @@ to_tsquery('simple', ${prefix})
-        OR title ILIKE ${like} OR excerpt ILIKE ${like}
-        OR (numnode(websearch_to_tsquery('english', ${q})) = 0 AND content ILIKE ${like})
+    // ILIKE NULL is NULL, so short queries never substring-match the body.
+    const bodyLike = q.length >= MIN_BODY_SUBSTRING_LEN ? like : null
+    // One query, so the filter is written once and the total comes back with the page.
+    //
+    // ws: Postgres's own parse of the query (stemming, stopwords, quotes, OR, -term): the same
+    //     normalisation search_vector is built with.
+    // px: ws with its lexemes turned into prefixes, so "LLM" finds "LLMs" and partial words
+    //     match. px matches everything ws does, so the filter only needs px; ws ranks exact
+    //     matches first. A stopword-only query ("why", "how to") leaves ws empty
+    //     (numnode = 0), and only then is the body substring-matched.
+    // pg: the requested page clamped to the last page, so OFFSET never runs past the results.
+    const rows = (await sql`
+      WITH q AS (
+        SELECT ws, regexp_replace(regexp_replace(regexp_replace(ws::text,
+          ${LEXEME}, ${AS_PREFIX}, 'g'),
+          ${SHORT_PREFIXED}, ${AS_EXACT}, 'g'),
+          ${NEGATED_PREFIXED}, ${AS_NEGATED_EXACT}, 'g')::tsquery AS px
+        FROM websearch_to_tsquery('english', ${q}) AS ws
+      ),
+      m AS (
+        SELECT p.id, p.title, p.slug, p.excerpt, p.content, p.created_at, p.updated_at, p.published,
+          ts_rank(p.search_vector, q.ws) AS rank_exact, ts_rank(p.search_vector, q.px) AS rank_prefix
+        FROM posts p, q
+        WHERE p.published = true AND (
+          p.search_vector @@ q.px
+          OR p.title ILIKE ${like} OR p.excerpt ILIKE ${like}
+          OR (numnode(q.ws) = 0 AND p.content ILIKE ${bodyLike})
+        )
+      ),
+      t AS (SELECT COUNT(*)::int AS total FROM m),
+      pg AS (
+        SELECT LEAST(GREATEST(${opts.page}::int, 1), GREATEST(1, CEIL(total / ${pageSize}::numeric)::int)) AS page
+        FROM t
       )
-      ORDER BY ts_rank(search_vector, websearch_to_tsquery('english', ${q})) DESC,
-        COALESCE(ts_rank(search_vector, to_tsquery('simple', ${prefix})), 0) DESC,
-        created_at DESC
-      LIMIT ${pageSize} OFFSET ${offset}`
-    return { posts: posts as PostListItem[], total, page, totalPages }
+      SELECT m.id, m.title, m.slug, m.excerpt, m.content, m.created_at, m.updated_at, m.published,
+        t.total, pg.page AS current_page
+      FROM m, t, pg
+      ORDER BY m.rank_exact DESC, m.rank_prefix DESC, m.created_at DESC
+      LIMIT ${pageSize} OFFSET (SELECT (page - 1) * ${pageSize}::int FROM pg)`) as SearchRow[]
+    // Because the page is clamped, any match puts at least one row on it. No rows means no matches.
+    const total = Number(rows[0]?.total ?? 0)
+    const page = Number(rows[0]?.current_page ?? 1)
+    const totalPages = Math.max(1, Math.ceil(total / pageSize))
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const posts = rows.map(({ total: _total, current_page: _page, ...post }) => post)
+    return { posts, total, page, totalPages }
   }
 
   const countRows = await sql`SELECT COUNT(*)::int AS total FROM posts WHERE published = true`
-  total = Number(countRows[0]?.total ?? 0)
+  const total = Number(countRows[0]?.total ?? 0)
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(Math.max(1, opts.page), totalPages)
   const offset = (page - 1) * pageSize

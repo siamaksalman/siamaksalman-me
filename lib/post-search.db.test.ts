@@ -36,7 +36,7 @@ const SEED: Seed[] = [
     slug: "quality",
     title: "Does Code Quality Still Matter in the Age of AI?",
     excerpt: "Max Kanat-Alexander explains when code quality still matters.",
-    content: "Durable software needs care. Disposable software does not.",
+    content: "Durable software needs care. Disposable software does not. Digital teams ship both.",
     day: 3,
   },
   {
@@ -115,6 +115,25 @@ describe("post search against Postgres", () => {
     expect(await titles("LLM")).toEqual(["llms"])
   })
 
+  it("matches LLM -> LLMs alongside inflected words and stopwords", async () => {
+    expect(await titles("LLM factories")).toEqual(["llms"])
+    expect(await titles("factories LLM")).toEqual(["llms"])
+    expect(await titles("about LLM")).toEqual(["llms"])
+    expect(await titles("the LLM")).toEqual(["llms"])
+    expect(await titles("what are LLMs")).toEqual(["llms"])
+    expect(await titles("LLM AI")).toEqual(["llms"])
+  })
+
+  it("requires short words too (AI, Go) instead of dropping them", async () => {
+    expect(await titles("Go harness")).toEqual([])
+    expect(await titles("AI orchestr")).toEqual([])
+  })
+
+  it("follows Postgres's reading of dangling operators", async () => {
+    expect(await titles("LLM or")).toEqual(["llms"])
+    expect(await titles("LLM -")).toEqual(["llms"])
+  })
+
   it("matches partial words typed in the body (orchestr -> Orchestration)", async () => {
     expect(await titles("orchestr")).toEqual(["harness"])
   })
@@ -153,9 +172,9 @@ describe("post search against Postgres", () => {
     for (const q of ["a & b:*", "(", "'", "\\", "%", "_", "!!", ":*", "<->", "50%"]) {
       await expect(getPublishedPostsPage({ page: 1, q })).resolves.toBeDefined()
     }
-    // Unescaped, these would be LIKE wildcards and match every post. "%" matches only the
-    // post whose body literally contains "50%".
-    expect(await titles("%")).toEqual(["sleep"])
+    // Unescaped, these would be LIKE wildcards and match every post. "50%" matches only the
+    // post whose body literally contains it.
+    expect(await titles("50%")).toEqual(["sleep"])
     expect(await titles("_")).toEqual([])
   })
 
@@ -170,8 +189,21 @@ describe("post search against Postgres", () => {
   })
 
   it("does not substring-match the body when the query has real words", async () => {
-    // "git" is a real word: body matching stays word-based, so "digital" etc. would not count.
+    // "git" is a real word, so body matching stays word-based: "Digital" in the quality post
+    // must not count.
     expect(await titles("git")).toEqual(["harness"])
+  })
+
+  it("does not substring-match the body for one- and two-character queries", async () => {
+    // "%" appears only inside "50%" in a post body; substring-matching a query that short
+    // would match nearly every body.
+    expect(await titles("%")).toEqual([])
+  })
+
+  it("clamps a page past the end to the last page of results", async () => {
+    const r = await getPublishedPostsPage({ page: 9, q: "software", pageSize: 2 })
+    expect(r).toMatchObject({ page: 2, total: 3, totalPages: 2 })
+    expect(r.posts).toHaveLength(1)
   })
 
   it("pages search results and reports the total", async () => {
