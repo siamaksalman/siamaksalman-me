@@ -23,18 +23,10 @@ export function escapeLike(s: string): string {
 const MIN_BODY_SUBSTRING_LEN = 3
 
 /**
- * Postgres regexes (bound as parameters) that rewrite the text form of a tsquery, where each
- * lexeme is single-quoted with embedded quotes doubled ('llm' & !'har'):
- * 1. every lexeme becomes a prefix: 'llm' -> 'llm':*
- * 2. one- and two-letter lexemes stay exact, so "AI" doesn't match "aim"
- * 3. negated lexemes stay exact, so "-harness" doesn't exclude "hard"
+ * Splits the text form of a tsquery ('llm' & !'har') into its parts: group 1 is a quoted
+ * lexeme (embedded quotes doubled), group 2 is a run of operators between lexemes.
  */
-const LEXEME = String.raw`'((?:[^']|'')*)'`
-const SHORT_PREFIXED = String.raw`'((?:[^']|''){1,2})':\*`
-const NEGATED_PREFIXED = String.raw`!'((?:[^']|'')*)':\*`
-const AS_PREFIX = String.raw`'\1':*`
-const AS_EXACT = String.raw`'\1'`
-const AS_NEGATED_EXACT = String.raw`!'\1'`
+const TSQUERY_PARTS = String.raw`'((?:[^']|'')*)'|([^']+)`
 
 export type PostListItem = Pick<
   Post,
@@ -59,19 +51,39 @@ export async function getPublishedPostsPage(opts: {
     //
     // ws: Postgres's own parse of the query (stemming, stopwords, quotes, OR, -term): the same
     //     normalisation search_vector is built with.
-    // px: ws with its lexemes turned into prefixes, so "LLM" finds "LLMs" and partial words
-    //     match. px matches everything ws does, so the filter only needs px; ws ranks exact
-    //     matches first. A stopword-only query ("why", "how to") leaves ws empty
-    //     (numnode = 0), and only then is the body substring-matched.
+    // px: ws with each stem S widened to (S | word:*), where word is what the user typed.
+    //     "LLM" finds "LLMs" ('llm':*) and partial words match. The typed word is the prefix,
+    //     not the stem, so "harness" ('har' | 'harness':*) doesn't match "hard". Typed words
+    //     under 3 letters ("AI", "go"), words with punctuation and negated terms stay exact.
+    //     px matches everything ws does, so the filter only needs px; ws ranks exact matches
+    //     first. A stopword-only query ("why", "how to") leaves ws empty (numnode = 0), and
+    //     only then is the body substring-matched.
+    // words: each typed word with its stem, from ts_debug (the parse behind ws).
+    // parts: ws's text split into lexemes and operator runs, in order.
     // pg: the requested page clamped to the last page, so OFFSET never runs past the results.
     const rows = (await sql`
-      WITH q AS (
-        SELECT ws, regexp_replace(regexp_replace(regexp_replace(ws::text,
-          ${LEXEME}, ${AS_PREFIX}, 'g'),
-          ${SHORT_PREFIXED}, ${AS_EXACT}, 'g'),
-          ${NEGATED_PREFIXED}, ${AS_NEGATED_EXACT}, 'g')::tsquery AS px
-        FROM websearch_to_tsquery('english', ${q}) AS ws
+      WITH ws AS (SELECT websearch_to_tsquery('english', ${q}) AS ws),
+      words AS (
+        SELECT DISTINCT d.lexemes[1] AS stem, lower(d.token) AS word
+        FROM ts_debug('english', ${q}) d
+        WHERE cardinality(d.lexemes) > 0 AND char_length(d.token) >= 3 AND d.token ~ '^[[:alnum:]]+$'
       ),
+      parts AS (
+        SELECT r.ord, r.m[1] AS lexeme, r.m[2] AS op, lag(r.m[2]) OVER (ORDER BY r.ord) AS prev_op
+        FROM ws, regexp_matches(ws.ws::text, ${TSQUERY_PARTS}, 'g') WITH ORDINALITY AS r(m, ord)
+      ),
+      px AS (
+        SELECT COALESCE(string_agg(
+          CASE
+            WHEN p.lexeme IS NULL THEN p.op
+            WHEN COALESCE(p.prev_op, '') LIKE '%!' THEN '''' || p.lexeme || ''''
+            ELSE '(''' || p.lexeme || '''' || COALESCE((
+              SELECT string_agg(' | ''' || w.word || ''':*', '' ORDER BY w.word)
+              FROM words w WHERE w.stem = p.lexeme), '') || ')'
+          END, '' ORDER BY p.ord), '')::tsquery AS px
+        FROM parts p
+      ),
+      q AS (SELECT ws.ws, px.px FROM ws, px),
       m AS (
         SELECT p.id, p.title, p.slug, p.excerpt, p.content, p.created_at, p.updated_at, p.published,
           ts_rank(p.search_vector, q.ws) AS rank_exact, ts_rank(p.search_vector, q.px) AS rank_prefix

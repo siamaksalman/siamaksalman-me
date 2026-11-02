@@ -43,7 +43,7 @@ const SEED: Seed[] = [
     slug: "sleep",
     title: "Agents While You Sleep",
     excerpt: "Keeping an AI agent running around the clock is a weekend project.",
-    content: "The pipeline needs a task source, a definition of done, and an allocator. 50% of runs clobbered work. That is why the gate exists.",
+    content: "The pipeline needs a task source, a definition of done, and an allocator. 50% of runs clobbered work. That is why the gate exists. Doing it by hand is hard.",
     day: 2,
   },
   {
@@ -100,6 +100,12 @@ describe("post search against Postgres", () => {
   it("matches whole words and their stems", async () => {
     expect(await titles("harness")).toEqual(["harness"])
     expect(await titles("agents")).toEqual(expect.arrayContaining(["harness", "sleep"]))
+  })
+
+  it("prefix-matches the typed word, not its shorter stem (harness doesn't find hard)", async () => {
+    // "harness" stems to 'har'; prefixing the stem would also match "hard" in the sleep post.
+    expect(await titles("harness")).toEqual(["harness"])
+    expect(await titles("harnesses")).toEqual(["harness"])
   })
 
   it("is case-insensitive", async () => {
