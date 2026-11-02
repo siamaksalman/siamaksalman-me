@@ -4,6 +4,10 @@ import { getSiteUrl } from "@/lib/site"
 import { buildLocalizedPostUrls } from "@/lib/seo"
 import { listProjects } from "@/lib/projects"
 
+// Without this, Next prerenders the sitemap at build time and posts published
+// between deploys stay invisible to crawlers until the next deploy.
+export const revalidate = 3600
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getSiteUrl()
 

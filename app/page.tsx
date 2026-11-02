@@ -2,6 +2,15 @@ import Image from "next/image"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { getPublishedPostsPage, parseListParams, type PostListItem } from "@/lib/post-search"
+import {
+  BLOG_DESCRIPTION,
+  BOOKING_URL,
+  buildPersonSchema,
+  FAQ_PAIRS,
+  HOME_DESCRIPTION,
+  PORTRAIT_PATH,
+  toPostListCard,
+} from "@/lib/home-seo"
 import { buildListHref } from "@/lib/list-url"
 import { PostSearchForm } from "@/components/post-search-form"
 import { PostPagination } from "@/components/post-pagination"
@@ -22,8 +31,6 @@ import {
 // Next.js replaces (not merges) nested metadata objects, so every openGraph/twitter
 // field the layout set must be repeated here or it vanishes from the home page.
 const HOME_TITLE = "Siamak Salman — Fractional CTO & Technical Leadership"
-const HOME_DESCRIPTION =
-  "Fractional CTO providing strategic technology leadership for growing businesses. Writing on technology, architecture, and building things that matter."
 
 type HomeSearchParams = Promise<{ page?: string; q?: string; lang?: string }>
 
@@ -123,31 +130,6 @@ const SERVICES = [
   },
 ]
 
-// ─── FAQ content (AEO: targets featured snippets & AI answers) ───────────────
-
-const FAQ_PAIRS = [
-  {
-    question: "What is a Fractional CTO?",
-    answer:
-      "A Fractional CTO provides experienced technology leadership on a part-time or contract basis. They help growing businesses define their tech strategy, build engineering teams, and make critical architectural decisions — without the cost of a full-time executive.",
-  },
-  {
-    question: "What services does Siamak Salman offer as a Fractional CTO?",
-    answer:
-      "Siamak Salman offers strategic technology planning and roadmapping, tech stack assessment and optimization, engineering team leadership and mentoring, system architecture design, scalability planning, and digital transformation guidance.",
-  },
-  {
-    question: "Who is Siamak Salman?",
-    answer:
-      "Siamak Salman is a Fractional CTO and writer who provides strategic technology leadership for growing businesses. He writes about technology, software architecture, engineering leadership, and building things that matter.",
-  },
-  {
-    question: "How can a Fractional CTO help a growing startup?",
-    answer:
-      "A Fractional CTO helps startups by defining a scalable technical roadmap, evaluating the current technology stack, hiring and mentoring engineers, designing resilient system architectures, and guiding the transition from early-stage to growth-stage engineering.",
-  },
-]
-
 // ─── JSON-LD helper ──────────────────────────────────────────────────────────
 
 function JsonLdScript({ data }: { data: object }) {
@@ -175,35 +157,7 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
 
   const jsonLd = buildGraphJsonLd([
     buildWebSiteSchema(baseUrl),
-    {
-      "@type": "Person",
-      "@id": `${baseUrl}/#person`,
-      name: "Siamak Salman",
-      jobTitle: "Fractional CTO",
-      description:
-        "Fractional CTO providing strategic technology leadership for growing businesses.",
-      url: baseUrl,
-      image: {
-        "@type": "ImageObject",
-        url: `${baseUrl}/placeholder-user.jpg`,
-        width: 800,
-        height: 800,
-      },
-      sameAs: [
-        "https://siamaksalman.me",
-        "https://x.com/batmak_diaries",
-        "https://linkedin.com/in/siamaksalman",
-        "https://cal.com/siamak-salman/15min",
-      ],
-      knowsAbout: [
-        "Technology Strategy",
-        "Software Architecture",
-        "Engineering Leadership",
-        "Digital Transformation",
-        "Team Building",
-        "Startup Scaling",
-      ],
-    },
+    buildPersonSchema(baseUrl),
     {
       "@type": "ProfessionalService",
       "@id": `${baseUrl}/#services`,
@@ -226,8 +180,7 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
       "@type": "Blog",
       "@id": `${baseUrl}/#blog`,
       name: "Siamak Salman — Writing",
-      description:
-        "Writing on technology, leadership, and building things that matter.",
+      description: BLOG_DESCRIPTION,
       url: `${baseUrl}/#posts`,
       author: { "@id": `${baseUrl}/#person` },
       blogPost: posts.map((post: PostListItem) => ({
@@ -278,7 +231,7 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
 
                 <div className="flex flex-wrap gap-3">
                   <a
-                    href="https://cal.com/siamak-salman/15min"
+                    href={BOOKING_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-block border border-foreground px-7 py-2.5 font-serif text-lg italic hover:bg-foreground hover:text-background transition-colors"
@@ -304,7 +257,7 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
               <div className="relative w-40 md:w-48 shrink-0 mt-2 self-start">
                 <div className="border border-border overflow-hidden">
                   <Image
-                    src="/placeholder-user.jpg"
+                    src={PORTRAIT_PATH}
                     alt="Siamak Salman — Fractional CTO and writer"
                     width={192}
                     height={240}
@@ -412,7 +365,10 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
                   </p>
                 </div>
               ) : (
-                <TranslatedPostList key={`${page}-${q}`} initialPosts={posts} />
+                <TranslatedPostList
+                  key={`${page}-${q}`}
+                  initialPosts={posts.map(toPostListCard)}
+                />
               )}
             </Suspense>
             <PostPagination page={page} totalPages={totalPages} q={q} lang={lang} />

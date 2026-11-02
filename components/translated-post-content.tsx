@@ -2,15 +2,12 @@ import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import type { Post, PostTranslation } from "@/lib/types"
 import { ShareButtons } from "@/components/share-buttons"
+import { readTime } from "@/lib/read-time"
 
 interface TranslatedPostContentProps {
   post: Post
   translation: PostTranslation | null
   url: string
-}
-
-function readTime(content: string) {
-  return Math.max(1, Math.ceil(content.trim().split(/\s+/).length / 200))
 }
 
 export function TranslatedPostContent({ post, translation, url }: TranslatedPostContentProps) {
