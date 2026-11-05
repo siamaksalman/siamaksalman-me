@@ -1,4 +1,4 @@
-import type { LocaleCode } from "@/lib/types"
+import { SUPPORTED_LANGUAGES, type LocaleCode } from "@/lib/types"
 
 export interface LocaleCopy {
   title: string
@@ -115,4 +115,13 @@ export const LOCALE_COPY: Record<Exclude<LocaleCode, "en">, LocaleCopy> = {
     prev: "이전",
     next: "다음",
   },
+}
+
+/** hreflang map shared by the English homepage and every locale homepage (relative; metadataBase resolves). */
+export function buildHomeAlternateLanguages(): Record<string, string> {
+  return {
+    "x-default": "/",
+    en: "/",
+    ...Object.fromEntries(SUPPORTED_LANGUAGES.filter((l) => l.locale !== "en").map((l) => [l.locale, `/${l.locale}`])),
+  }
 }

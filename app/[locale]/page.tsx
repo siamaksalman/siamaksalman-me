@@ -2,11 +2,11 @@ import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import type { Metadata } from "next"
 import { PostIllustration } from "@/components/post-illustration"
-import { LOCALE_COPY, type LocaleCopy } from "@/lib/locale-copy"
+import { LOCALE_COPY, buildHomeAlternateLanguages, type LocaleCopy } from "@/lib/locale-copy"
 import { getLocalizedPostsPage } from "@/lib/locale-posts"
 import { parseListParams } from "@/lib/post-search"
 import { toOgLocale } from "@/lib/seo"
-import { FEED_ALTERNATE_TYPES, getSiteUrl, SITE_NAME, TWITTER_HANDLE } from "@/lib/site"
+import { FEED_ALTERNATE_TYPES, SITE_NAME, TWITTER_HANDLE } from "@/lib/site"
 import { SUPPORTED_LANGUAGES } from "@/lib/types"
 
 export const dynamic = "force-dynamic"
@@ -33,7 +33,6 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   if (!copy) return { title: "Not Found", robots: { index: false, follow: false } }
 
   const { page } = parseListParams(await searchParams)
-  const baseUrl = getSiteUrl()
   const canonical = pageHref(locale, page)
   const title = `${copy.title} — ${copy.tagline}`
   const description = copy.intro
@@ -59,11 +58,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     },
     alternates: {
       canonical,
-      languages: {
-        "x-default": `${baseUrl}/`,
-        en: `${baseUrl}/`,
-        ...Object.fromEntries(VALID_LOCALES.map((l) => [l, `${baseUrl}/${l}`])),
-      },
+      languages: buildHomeAlternateLanguages(),
       types: FEED_ALTERNATE_TYPES,
     },
   }

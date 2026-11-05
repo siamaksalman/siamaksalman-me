@@ -11,6 +11,7 @@ import {
   PORTRAIT_PATH,
   toPostListCard,
 } from "@/lib/home-seo"
+import { buildHomeAlternateLanguages } from "@/lib/locale-copy"
 import { buildListHref } from "@/lib/list-url"
 import { PostSearchForm } from "@/components/post-search-form"
 import { PostPagination } from "@/components/post-pagination"
@@ -81,7 +82,7 @@ export async function generateMetadata({
     title,
     description: HOME_DESCRIPTION,
   },
-  alternates: { canonical, types: FEED_ALTERNATE_TYPES },
+  alternates: { canonical, languages: buildHomeAlternateLanguages(), types: FEED_ALTERNATE_TYPES },
   ...(robots ? { robots } : {}),
   }
 }
