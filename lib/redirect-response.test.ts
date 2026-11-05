@@ -96,5 +96,18 @@ describe("resolveRedirect", () => {
       expect(await resolveRedirect("/zh/x", "", () => Promise.reject(new Error("db")))).toBeNull()
       expect(await resolveRedirect("/zh/x", "", map({}))).toBeNull()
     })
+    it("collapses empty segments in the remainder", async () => {
+      expect((await resolveRedirect("/zh//evil.com", "", map(zh)))?.location).toBe("/zh-CN/evil.com")
+    })
+    it("never produces a protocol-relative or backslash location from a root-destination prefix row", async () => {
+      const lookup = map({ "/old": { destination: "/", permanent: true, match_prefix: true } })
+      for (const p of ["/old//evil.com", "/old///evil.com", "/old/\\evil.com", "/old/%5Cevil.com", "/old/%2F%2Fevil.com", "/old/%5C%5Cevil.com"]) {
+        const r = await resolveRedirect(p, "", lookup)
+        if (r) expect(r.location, p).toMatch(/^\/(?:[^/\\]|$)/)
+      }
+      expect((await resolveRedirect("/old/%5Cevil.com", "", lookup))).toBeNull()
+      expect((await resolveRedirect("/old//evil.com", "", lookup))?.location).toBe("/evil.com")
+      expect((await resolveRedirect("/old/ok/path", "", lookup))?.location).toBe("/ok/path")
+    })
   })
 })

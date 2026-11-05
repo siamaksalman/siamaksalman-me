@@ -21,16 +21,18 @@ function withQuery(destination: string, search: string): string {
 }
 
 // Remainder of the request path below the matched prefix (original case, still percent-encoded
-// when the raw and decoded paths split into the same segments).
-function remainderBelow(prefixSegments: number, pathname: string, decoded: string): string {
+// when the raw and decoded paths split into the same segments). Empty segments are dropped so it
+// can never start a protocol-relative URL; returns null if any segment decodes to a backslash or
+// control character.
+function remainderBelow(prefixSegments: number, pathname: string, decoded: string): string | null {
   const split = (p: string) => p.replace(/\/+$/, "").split("/")
   const raw = split(pathname)
   const dec = split(decoded)
-  const rest =
-    raw.length === dec.length
-      ? raw.slice(prefixSegments + 1)
-      : dec.slice(prefixSegments + 1).map(encodeURIComponent)
-  return rest.length ? `/${rest.join("/")}` : ""
+  const sameShape = raw.length === dec.length
+  const rest = dec.slice(prefixSegments + 1).filter(Boolean)
+  if (rest.some((seg) => /[\\\u0000-\u001f\u007f]/.test(seg))) return null
+  const out = (sameShape ? raw.slice(prefixSegments + 1).filter(Boolean) : rest.map(encodeURIComponent))
+  return out.length ? `/${out.join("/")}` : ""
 }
 
 // Single hop only: the exact row wins, otherwise the longest matching prefix row. Fails open
@@ -61,7 +63,10 @@ export async function resolveRedirect(
     const hit = map.get(`/${segments.slice(0, n).join("/")}`)
     if (!hit?.match_prefix) continue
     const base = hit.destination.replace(/\/+$/, "")
-    const target = `${base}${remainderBelow(n, pathname, decoded)}` || "/"
+    const remainder = remainderBelow(n, pathname, decoded)
+    if (remainder === null) return null
+    const target = `${base}${remainder}` || "/"
+    if (/^\/[/\\]/.test(target)) return null
     return build(target, search, hit.permanent)
   }
   return null
