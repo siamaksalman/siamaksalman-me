@@ -8,6 +8,7 @@ import { ProjectList } from "@/components/project-list"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { PostEditor, type PostEditorData } from "@/components/post-editor"
 import { PostList } from "@/components/post-list"
+import { RedirectsManager } from "@/components/admin/redirects-manager"
 import { Button } from "@/components/ui/button"
 import { Plus, LogOut, Settings } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -213,6 +214,7 @@ export default function AdminPage() {
           <TabsList>
             <TabsTrigger value="posts">Posts</TabsTrigger>
             <TabsTrigger value="projects">Projects</TabsTrigger>
+            <TabsTrigger value="redirects">Redirects</TabsTrigger>
           </TabsList>
           <TabsContent value="posts" className="mt-6">
             <PostList posts={posts} onEdit={setEditing} onDelete={handleDelete} />
@@ -224,6 +226,9 @@ export default function AdminPage() {
               onDelete={handleDeleteProject}
               onTogglePublished={handleTogglePublished}
             />
+          </TabsContent>
+          <TabsContent value="redirects" className="mt-6">
+            <RedirectsManager />
           </TabsContent>
         </Tabs>
       </div>
