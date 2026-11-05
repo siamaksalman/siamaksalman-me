@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 import type { Post, Project } from "@/lib/types"
+import type { AdminPostItem, AdminStatus } from "@/lib/admin-list-utils"
 import type { CreateProjectInput } from "@/lib/projects"
 import { ProjectEditor } from "@/components/project-editor"
 import { ProjectList } from "@/components/project-list"
@@ -10,39 +11,81 @@ import { PostEditor, type PostEditorData } from "@/components/post-editor"
 import { PostList } from "@/components/post-list"
 import { RedirectsManager } from "@/components/admin/redirects-manager"
 import { Button } from "@/components/ui/button"
+import { ListToolbar } from "@/components/admin/list-toolbar"
+import { ListPagination } from "@/components/admin/list-pagination"
+import { useAdminList } from "@/components/admin/use-admin-list"
 import { Plus, LogOut, Settings } from "lucide-react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 
+interface ListBodyProps<T> {
+  noun: string
+  list: ReturnType<typeof useAdminList<T>>
+  filtered: boolean
+  render: (items: T[]) => React.ReactNode
+}
+
+function ListBody<T>({ noun, list, filtered, render }: ListBodyProps<T>) {
+  const { data, loading, error } = list
+  if (error) {
+    return (
+      <div role="alert" className="space-y-2 text-sm">
+        <p className="text-destructive">Failed to load {noun}: {error}</p>
+        <Button variant="outline" size="sm" onClick={list.reload}>
+          Retry
+        </Button>
+      </div>
+    )
+  }
+  if (!data) return <p role="status" className="text-muted-foreground">Loading...</p>
+  return (
+    <div className="space-y-4" aria-busy={loading}>
+      {data.items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{filtered ? `No ${noun} match your search or filter.` : `No ${noun} yet.`}</p>
+      ) : (
+        <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>{render(data.items)}</div>
+      )}
+      {data.total > 0 && (
+        <ListPagination noun={noun} page={data.page} totalPages={data.totalPages} total={data.total} onPageChange={list.setPage} />
+      )}
+    </div>
+  )
+}
+
 export default function AdminPage() {
   const router = useRouter()
 
-  const [posts, setPosts] = useState<Post[]>([])
+  const postList = useAdminList<AdminPostItem>("/api/posts")
   const [editing, setEditing] = useState<Post | null>(null)
   const [creating, setCreating] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [reloadKey, setReloadKey] = useState(0)
-  const fetchPosts = () => setReloadKey((key) => key + 1)
+  const [loadingEditId, setLoadingEditId] = useState<string | null>(null)
+  const [editError, setEditError] = useState<string | null>(null)
+  const fetchPosts = postList.reload
+  const { setQ: setPostQ, setStatus: setPostStatus, setPage: setPostPage } = postList
+  const onPostQ = useCallback((q: string) => { setEditError(null); setPostQ(q) }, [setPostQ])
+  const onPostStatus = useCallback((s: AdminStatus) => { setEditError(null); setPostStatus(s) }, [setPostStatus])
+  const onPostPage = useCallback((p: number) => { setEditError(null); setPostPage(p) }, [setPostPage])
 
   const [tab, setTab] = useState("posts")
-  const [projects, setProjects] = useState<Project[]>([])
+  const projectList = useAdminList<Project>("/api/projects")
   const [editingProject, setEditingProject] = useState<Project | null>(null)
   const [creatingProject, setCreatingProject] = useState(false)
-  const [projectsReloadKey, setProjectsReloadKey] = useState(0)
-  const fetchProjects = () => setProjectsReloadKey((key) => key + 1)
+  const fetchProjects = projectList.reload
 
-  useEffect(() => {
-    let cancelled = false
-    fetch("/api/projects")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled && Array.isArray(data)) setProjects(data)
-      })
-      .catch((error) => console.error("[v0] Failed to fetch projects:", error))
-    return () => {
-      cancelled = true
+  const handleEditPost = async (item: AdminPostItem) => {
+    setEditError(null)
+    setLoadingEditId(item.id)
+    try {
+      const res = await fetch(`/api/posts/${item.id}`)
+      if (!res.ok) throw new Error(`Request failed (${res.status})`)
+      setEditing((await res.json()) as Post)
+    } catch (error) {
+      console.error("[v0] Failed to load post for editing:", error)
+      setEditError("Could not load the post for editing. Please try again.")
+    } finally {
+      setLoadingEditId(null)
     }
-  }, [projectsReloadKey])
+  }
 
   const saveProject = async (url: string, method: "POST" | "PATCH", data: Partial<CreateProjectInput>) => {
     const res = await fetch(url, {
@@ -88,22 +131,6 @@ export default function AdminPage() {
     if (res.ok) fetchProjects()
   }
 
-  useEffect(() => {
-    let cancelled = false
-    fetch("/api/posts")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled) setPosts(data)
-      })
-      .catch((error) => console.error("[v0] Failed to fetch posts:", error))
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey])
-
   const handleCreate = async (data: PostEditorData) => {
     const res = await fetch("/api/posts", {
       method: "POST",
@@ -141,14 +168,6 @@ export default function AdminPage() {
     await fetch("/api/auth/logout", { method: "POST" })
     router.push("/login")
     router.refresh()
-  }
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">Loading...</p>
-      </div>
-    )
   }
 
   if (creating || editing) {
@@ -216,15 +235,48 @@ export default function AdminPage() {
             <TabsTrigger value="projects">Projects</TabsTrigger>
             <TabsTrigger value="redirects">Redirects</TabsTrigger>
           </TabsList>
-          <TabsContent value="posts" className="mt-6">
-            <PostList posts={posts} onEdit={setEditing} onDelete={handleDelete} />
+          <TabsContent value="posts" className="mt-6 space-y-4">
+            <ListToolbar
+              noun="posts"
+              q={postList.q}
+              onQChange={onPostQ}
+              status={postList.status}
+              onStatusChange={onPostStatus}
+            />
+            {editError && (
+              <p role="alert" className="text-sm text-destructive">
+                {editError}
+              </p>
+            )}
+            <ListBody
+              noun="posts"
+              list={{ ...postList, setPage: onPostPage }}
+              filtered={postList.q !== "" || postList.status !== "all"}
+              render={(items) => (
+                <PostList posts={items} onEdit={handleEditPost} onDelete={handleDelete} loadingEditId={loadingEditId} />
+              )}
+            />
           </TabsContent>
-          <TabsContent value="projects" className="mt-6">
-            <ProjectList
-              projects={projects}
-              onEdit={setEditingProject}
-              onDelete={handleDeleteProject}
-              onTogglePublished={handleTogglePublished}
+          <TabsContent value="projects" className="mt-6 space-y-4">
+            <ListToolbar
+              noun="projects"
+              q={projectList.q}
+              onQChange={projectList.setQ}
+              status={projectList.status}
+              onStatusChange={projectList.setStatus}
+            />
+            <ListBody
+              noun="projects"
+              list={projectList}
+              filtered={projectList.q !== "" || projectList.status !== "all"}
+              render={(items) => (
+                <ProjectList
+                  projects={items}
+                  onEdit={setEditingProject}
+                  onDelete={handleDeleteProject}
+                  onTogglePublished={handleTogglePublished}
+                />
+              )}
             />
           </TabsContent>
           <TabsContent value="redirects" className="mt-6">

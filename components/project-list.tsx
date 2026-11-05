@@ -4,7 +4,7 @@ import type { Project } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Eye, EyeOff, Pencil, Trash2 } from "lucide-react"
+import { ExternalLink, Eye, EyeOff, GitBranch, ImageIcon, Pencil, Trash2 } from "lucide-react"
 
 interface ProjectListProps {
   projects: Project[]
@@ -14,10 +14,6 @@ interface ProjectListProps {
 }
 
 export function ProjectList({ projects, onEdit, onDelete, onTogglePublished }: ProjectListProps) {
-  if (projects.length === 0) {
-    return <p className="text-sm text-muted-foreground">No projects yet.</p>
-  }
-
   return (
     <div className="space-y-4">
       {projects.map((project) => (
@@ -38,7 +34,31 @@ export function ProjectList({ projects, onEdit, onDelete, onTogglePublished }: P
               <span>Order {project.sort_order}</span>
               <span>•</span>
               <span className="truncate">{project.url}</span>
+              <span>•</span>
+              <span>Updated {new Date(project.updated_at).toLocaleDateString()}</span>
+              {project.image_url && (
+                <span title="Has image" aria-label="Has image" role="img">
+                  <ImageIcon className="h-4 w-4" />
+                </span>
+              )}
+              {project.repo_url && (
+                <span title="Has repo link" aria-label="Has repo link" role="img">
+                  <GitBranch className="h-4 w-4" />
+                </span>
+              )}
               <div className="ml-auto flex gap-2">
+                {project.published && (
+                  <Button variant="ghost" size="sm" asChild>
+                    <a
+                      href={`/projects/${project.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`View ${project.name} (opens in a new tab)`}
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="sm"

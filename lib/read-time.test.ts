@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { readTime } from "@/lib/read-time"
+import { readTime, readTimeFromWordCount } from "@/lib/read-time"
 
 const words = (n: number) => Array.from({ length: n }, () => "word").join(" ")
 
@@ -20,5 +20,14 @@ describe("readTime", () => {
   it("counts words across any whitespace, ignoring leading and trailing runs", () => {
     const text = `  ${words(150)}\n\n\t${words(150)}  `
     expect(readTime(text)).toBe(2)
+  })
+})
+
+describe("readTimeFromWordCount", () => {
+  it("rounds up at 200 wpm with a minimum of 1", () => {
+    expect(readTimeFromWordCount(0)).toBe(1)
+    expect(readTimeFromWordCount(200)).toBe(1)
+    expect(readTimeFromWordCount(201)).toBe(2)
+    expect(readTimeFromWordCount(1000)).toBe(5)
   })
 })
