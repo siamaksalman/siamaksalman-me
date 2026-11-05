@@ -28,6 +28,7 @@ export function resolveLocaleAlias(pathname: string): string | null {
 
 function isValidDestination(dest: string): boolean {
   if (!dest) return false
+  if (/[\\\u0000-\u001f\u007f]/.test(dest)) return false
   if (dest.startsWith("/")) return !dest.startsWith("//")
   return /^https?:\/\/\S+$/i.test(dest)
 }

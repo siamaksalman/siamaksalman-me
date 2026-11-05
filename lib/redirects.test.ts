@@ -39,6 +39,11 @@ describe("validateRedirectInput", () => {
   it("rejects javascript: destinations", () => {
     expect(validateRedirectInput({ ...base, destination: "javascript:alert(1)" }).ok).toBe(false)
   })
+  it("rejects backslash and control characters in destinations", () => {
+    expect(validateRedirectInput({ ...base, destination: "/\\evil.com" }).ok).toBe(false)
+    expect(validateRedirectInput({ ...base, destination: "/\t/evil.com" }).ok).toBe(false)
+    expect(validateRedirectInput({ ...base, destination: "/\n/evil.com" }).ok).toBe(false)
+  })
   it("rejects empty values", () => {
     expect(validateRedirectInput({ ...base, destination: "" }).ok).toBe(false)
     expect(validateRedirectInput({ ...base, source_path: "" }).ok).toBe(false)
