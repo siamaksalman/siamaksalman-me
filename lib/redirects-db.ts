@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db"
-import type { RedirectInput } from "@/lib/redirects"
+import { normalizeSourcePath, type RedirectInput } from "@/lib/redirects"
 
 export type RedirectRow = RedirectInput & {
   id: string
@@ -51,14 +51,63 @@ export async function deleteRedirect(id: string): Promise<boolean> {
   return rows.length > 0
 }
 
-export async function getEnabledRedirectMap(): Promise<Map<string, RedirectTarget>> {
-  const now = Date.now()
-  if (cache && cache.expires > now) return cache.map
+const QUERY_TIMEOUT_MS = 1000
+let lastGood: Map<string, RedirectTarget> | null = null
+
+async function loadEnabledMap(): Promise<Map<string, RedirectTarget>> {
   const rows = (await sql`
     SELECT source_path, destination, permanent FROM redirects WHERE enabled = true
   `) as Pick<RedirectRow, "source_path" | "destination" | "permanent">[]
   const map = new Map<string, RedirectTarget>()
   for (const r of rows) map.set(r.source_path, { destination: r.destination, permanent: r.permanent })
-  cache = { map, expires: now + CACHE_TTL_MS }
   return map
+}
+
+// Never throws. On failure or timeout the last good map (else empty) is cached for the TTL so a
+// missing table or slow database costs at most one failing round trip (and one log) per window.
+export async function getEnabledRedirectMap(): Promise<Map<string, RedirectTarget>> {
+  const now = Date.now()
+  if (cache && cache.expires > now) return cache.map
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("redirects query timed out")), QUERY_TIMEOUT_MS)
+    })
+    const map = await Promise.race([loadEnabledMap(), timeout])
+    cache = { map, expires: Date.now() + CACHE_TTL_MS }
+    lastGood = map
+    return map
+  } catch (error) {
+    console.error("Failed to load redirects; serving fallback for the cache window:", error)
+    const map = lastGood ?? new Map<string, RedirectTarget>()
+    cache = { map, expires: Date.now() + CACHE_TTL_MS }
+    return map
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Returns an error message if saving (source -> destinationPath) would create a redirect chain:
+ * the destination is another enabled redirect's source, or the source is another redirect's
+ * destination. Disabled rows and the row being edited are ignored.
+ */
+export async function findRedirectConflict(
+  source: string,
+  destinationPath: string | null,
+  excludeId?: string,
+): Promise<string | null> {
+  const rows = (await sql`
+    SELECT id, source_path, destination, enabled FROM redirects
+  `) as Pick<RedirectRow, "id" | "source_path" | "destination" | "enabled">[]
+  for (const r of rows) {
+    if (!r.enabled || (excludeId !== undefined && String(r.id) === excludeId)) continue
+    if (destinationPath && r.source_path === destinationPath) {
+      return `Destination ${destinationPath} is itself redirected by another rule; point to its final destination to avoid a chain`
+    }
+    if (r.destination.startsWith("/") && normalizeSourcePath(r.destination) === source) {
+      return `Another redirect already points to ${source}; redirecting it would create a chain`
+    }
+  }
+  return null
 }

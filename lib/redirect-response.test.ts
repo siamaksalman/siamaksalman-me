@@ -44,4 +44,14 @@ describe("resolveRedirect", () => {
   it("returns null when nothing matches", async () => {
     expect(await resolveRedirect("/nothing", "", map({}))).toBeNull()
   })
+
+  it("percent-decodes the pathname before matching", async () => {
+    const lookup = map({ "/café": { destination: "/new", permanent: true } })
+    expect(await resolveRedirect("/caf%C3%A9", "", lookup)).toEqual({ location: "/new", status: 308 })
+  })
+
+  it("falls back to the raw pathname when decoding fails", async () => {
+    const lookup = map({ "/bad%zz": { destination: "/new", permanent: true } })
+    expect(await resolveRedirect("/bad%zz", "", lookup)).toEqual({ location: "/new", status: 308 })
+  })
 })

@@ -58,7 +58,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     },
     alternates: {
       canonical,
-      languages: buildHomeAlternateLanguages(),
+      ...(page > 1 ? {} : { languages: buildHomeAlternateLanguages() }),
       types: FEED_ALTERNATE_TYPES,
     },
   }

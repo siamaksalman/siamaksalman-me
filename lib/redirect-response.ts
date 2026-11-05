@@ -30,7 +30,13 @@ export async function resolveRedirect(
   const alias = resolveLocaleAlias(pathname)
   if (alias) return { location: `${alias}${search}`, status: 308 }
 
-  const key = normalizeSourcePath(pathname)
+  let decoded = pathname
+  try {
+    decoded = decodeURIComponent(pathname)
+  } catch {
+    // malformed escape: match on the raw pathname
+  }
+  const key = normalizeSourcePath(decoded)
   if (!key) return null
   let map: Map<string, Target>
   try {

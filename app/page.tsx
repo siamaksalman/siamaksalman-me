@@ -82,7 +82,12 @@ export async function generateMetadata({
     title,
     description: HOME_DESCRIPTION,
   },
-  alternates: { canonical, languages: buildHomeAlternateLanguages(), types: FEED_ALTERNATE_TYPES },
+  // hreflang only where self-consistent: the canonical is exactly "/" when there is no query and page is 1.
+  alternates: {
+    canonical,
+    ...(!q && requestedPage <= 1 ? { languages: buildHomeAlternateLanguages() } : {}),
+    types: FEED_ALTERNATE_TYPES,
+  },
   ...(robots ? { robots } : {}),
   }
 }

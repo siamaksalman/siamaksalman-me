@@ -19,6 +19,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
+  // Keep in sync with isRedirectableSource in lib/redirects.ts: anything excluded here cannot be redirected.
   // Pages only: skip API routes, Next internals, metadata/image routes, and static files.
   matcher: ["/((?!api|_next/static|_next/image|feed.xml|sitemap.xml|robots.txt|manifest.webmanifest|.*\\.[a-zA-Z0-9]+$).*)"],
 }

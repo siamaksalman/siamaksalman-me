@@ -146,7 +146,7 @@ export function RedirectsManager() {
       <p className="text-sm text-neutral-500">
         Changes can take up to ~30 seconds to take effect. Locale short-codes such as{" "}
         <code className="text-xs">/zh</code> &rarr; <code className="text-xs">/zh-CN</code> are built in and don&apos;t need
-        a redirect here.
+        a redirect here. Browsers cache permanent (308) redirects, so editing or disabling one may not reach returning visitors.
       </p>
 
       <form
