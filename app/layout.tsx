@@ -1,7 +1,7 @@
 import type React from "react"
 import type { Metadata } from "next"
 
-import { Analytics } from "@vercel/analytics/next"
+import { GoogleAnalytics } from "@next/third-parties/google"
 import "./globals.css"
 
 import { StackProvider, StackTheme } from "@stackframe/stack"
@@ -28,6 +28,9 @@ const _sourceSerif = Source_Serif_4({
   variable: '--font-body',
   display: 'swap',
 })
+
+// GA4 measurement ID (e.g. "G-XXXXXXXXXX"). Nothing is loaded when unset.
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID
 
 export const metadata: Metadata = {
   title: {
@@ -98,10 +101,10 @@ export default async function RootLayout({
   if (!stackServerApp) {
     return (
       <html lang={lang} dir={dir} className={`${_dmSerif.variable} ${_sourceSerif.variable} ${_geistMono.variable}`}>
+        {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
         <body className="font-sans antialiased">
           {children}
           <HtmlLangSync />
-          <Analytics />
         </body>
       </html>
     )
@@ -109,12 +112,12 @@ export default async function RootLayout({
 
   return (
     <html lang={lang} dir={dir} className={`${_dmSerif.variable} ${_sourceSerif.variable} ${_geistMono.variable}`}>
+      {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
       <body className="font-sans antialiased">
         <HtmlLangSync />
         <StackProvider app={stackServerApp}>
           <StackTheme>{children}</StackTheme>
         </StackProvider>
-        <Analytics />
       </body>
     </html>
   )
