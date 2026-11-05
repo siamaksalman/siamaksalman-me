@@ -13,7 +13,7 @@ const SEED_LOCALES = `INSERT INTO redirects (source_path, destination, permanent
   ('/zh', '/zh-CN', true, true, true),
   ('/ja', '/ja-JP', true, true, true),
   ('/ko', '/ko-KR', true, true, true)
-ON CONFLICT (source_path) DO UPDATE SET match_prefix = true`
+ON CONFLICT (source_path) DO UPDATE SET match_prefix = true WHERE redirects.match_prefix = false`
 
 async function main() {
   if (!process.env.DATABASE_URL) {

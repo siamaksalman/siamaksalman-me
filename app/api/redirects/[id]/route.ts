@@ -16,7 +16,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (parsed.value.enabled) {
       const { source_path: source, destination } = parsed.value
       const destPath = destination.startsWith("/") ? normalizeSourcePath(destination) : null
-      const conflict = await findRedirectConflict(source, destPath, id)
+      const conflict = await findRedirectConflict(source, destPath, id, parsed.value.match_prefix)
       if (conflict) return NextResponse.json({ error: conflict }, { status: 400 })
     }
 

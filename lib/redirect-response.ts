@@ -20,18 +20,28 @@ function withQuery(destination: string, search: string): string {
   return `${path}${qs ? `?${qs}` : ""}${hash}`
 }
 
-// Remainder of the request path below the matched prefix (original case, still percent-encoded
-// when the raw and decoded paths split into the same segments). Empty segments are dropped so it
-// can never start a protocol-relative URL; returns null if any segment decodes to a backslash or
-// control character.
+// Remainder of the request path below the matched prefix (original case). Raw (still
+// percent-encoded) segments are reused only when each one decodes to the matching decoded segment
+// and none hides an encoded slash/backslash; otherwise the decoded segments are re-encoded. Empty
+// segments are dropped so it can never start a protocol-relative URL. Returns null if any segment
+// decodes to a backslash, control character or dot segment.
 function remainderBelow(prefixSegments: number, pathname: string, decoded: string): string | null {
   const split = (p: string) => p.replace(/\/+$/, "").split("/")
   const raw = split(pathname)
   const dec = split(decoded)
-  const sameShape = raw.length === dec.length
   const rest = dec.slice(prefixSegments + 1).filter(Boolean)
-  if (rest.some((seg) => /[\\\u0000-\u001f\u007f]/.test(seg))) return null
-  const out = (sameShape ? raw.slice(prefixSegments + 1).filter(Boolean) : rest.map(encodeURIComponent))
+  if (rest.some((seg) => /[\\\u0000-\u001f\u007f]/.test(seg) || seg === "." || seg === "..")) return null
+  const aligned =
+    raw.length === dec.length &&
+    raw.every((seg, i) => {
+      if (/%2f|%5c/i.test(seg)) return false
+      try {
+        return decodeURIComponent(seg) === dec[i]
+      } catch {
+        return false
+      }
+    })
+  const out = aligned ? raw.slice(prefixSegments + 1).filter(Boolean) : rest.map(encodeURIComponent)
   return out.length ? `/${out.join("/")}` : ""
 }
 

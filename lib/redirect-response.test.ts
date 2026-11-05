@@ -101,13 +101,28 @@ describe("resolveRedirect", () => {
     })
     it("never produces a protocol-relative or backslash location from a root-destination prefix row", async () => {
       const lookup = map({ "/old": { destination: "/", permanent: true, match_prefix: true } })
-      for (const p of ["/old//evil.com", "/old///evil.com", "/old/\\evil.com", "/old/%5Cevil.com", "/old/%2F%2Fevil.com", "/old/%5C%5Cevil.com"]) {
+      const expectedNull = ["/old/\\evil.com", "/old/%5Cevil.com", "/old/%5C%5Cevil.com"]
+      for (const p of ["/old//evil.com", "/old///evil.com", "/old/%2F%2Fevil.com", ...expectedNull]) {
         const r = await resolveRedirect(p, "", lookup)
-        if (r) expect(r.location, p).toMatch(/^\/(?:[^/\\]|$)/)
+        if (expectedNull.includes(p)) {
+          expect(r, p).toBeNull()
+          continue
+        }
+        expect(r, p).not.toBeNull()
+        expect(r!.location, p).toMatch(/^\/(?:[^/\\]|$)/)
+        expect(new URL(r!.location, "https://site.test/").origin, p).toBe("https://site.test")
       }
-      expect((await resolveRedirect("/old/%5Cevil.com", "", lookup))).toBeNull()
       expect((await resolveRedirect("/old//evil.com", "", lookup))?.location).toBe("/evil.com")
       expect((await resolveRedirect("/old/ok/path", "", lookup))?.location).toBe("/ok/path")
+    })
+    it("rejects dot segments in the remainder", async () => {
+      expect(await resolveRedirect("/zh/..%2F..%2Fadmin", "", map(zh))).toBeNull()
+      expect(await resolveRedirect("/zh/%2e%2e/admin", "", map(zh))).toBeNull()
+      expect(await resolveRedirect("/zh/a/./b", "", map(zh))).toBeNull()
+    })
+    it("re-encodes the remainder when raw and decoded segments do not line up", async () => {
+      const lookup = map({ "/a": { destination: "/b", permanent: true, match_prefix: true } })
+      expect((await resolveRedirect("/a%2Fb/c/%2F", "", lookup))?.location).toBe("/b/b/c")
     })
   })
 })

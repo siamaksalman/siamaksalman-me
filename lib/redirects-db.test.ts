@@ -157,4 +157,50 @@ describe("findRedirectConflict", () => {
     sqlMock.mockResolvedValueOnce([full("1", "/x", "https://ext.com/a")])
     expect(await findRedirectConflict("/a", "/q")).toBeNull()
   })
+
+  describe("prefix awareness", () => {
+    const pr = (id: string, source: string, destination: string, match_prefix = true, enabled = true) => ({
+      ...full(id, source, destination, enabled),
+      match_prefix,
+    })
+    it("rejects a destination that falls under a prefix row and suggests the final path", async () => {
+      sqlMock.mockResolvedValueOnce([pr("1", "/zh", "/zh-CN")])
+      const r = await findRedirectConflict("/old-post", "/zh/new-post")
+      expect(r).toMatch(/\/zh\/new-post is already redirected to \/zh-CN\/new-post/)
+    })
+    it("rejects an exact row whose destination is covered by a prefix row (loop)", async () => {
+      sqlMock.mockResolvedValueOnce([pr("1", "/zh", "/zh-CN")])
+      expect(await findRedirectConflict("/zh-cn/foo", "/zh/foo")).not.toBeNull()
+    })
+    it("rejects mutually-growing prefix rows", async () => {
+      sqlMock.mockResolvedValueOnce([pr("1", "/b", "/a/y")])
+      expect(await findRedirectConflict("/a", "/b/x", undefined, true)).toMatch(/\/b\/x/)
+    })
+    it("does not match prefix rows across a segment boundary", async () => {
+      sqlMock.mockResolvedValueOnce([pr("1", "/zh", "/zh-CN")])
+      expect(await findRedirectConflict("/old", "/zhx/foo")).toBeNull()
+      sqlMock.mockResolvedValueOnce([pr("1", "/zh", "/zh-CN")])
+      expect(await findRedirectConflict("/zh-cn/posts/old", "/zh-cn/posts/new")).toBeNull()
+    })
+    it("suggests an exact row's destination", async () => {
+      sqlMock.mockResolvedValueOnce([full("1", "/b", "/c")])
+      expect(await findRedirectConflict("/a", "/b")).toMatch(/redirected to \/c/)
+    })
+    it("a new prefix row rejects when existing destinations sit under its source", async () => {
+      sqlMock.mockResolvedValueOnce([full("1", "/old", "/zh/page")])
+      expect(await findRedirectConflict("/zh", "/zh-cn", undefined, true)).toMatch(/\/zh\/page/)
+      sqlMock.mockResolvedValueOnce([full("1", "/old", "/zh")])
+      expect(await findRedirectConflict("/zh", "/zh-cn", undefined, true)).not.toBeNull()
+    })
+    it("an exact row does not get the prefix-source destination check", async () => {
+      sqlMock.mockResolvedValueOnce([full("1", "/old", "/zh/page")])
+      expect(await findRedirectConflict("/zh", "/zh-cn")).toBeNull()
+    })
+    it("ignores disabled rows and the row being edited", async () => {
+      sqlMock.mockResolvedValueOnce([pr("1", "/zh", "/zh-CN", true, false), pr("2", "/zh", "/zh-CN")])
+      expect(await findRedirectConflict("/old", "/zh/x", "2")).toBeNull()
+      sqlMock.mockResolvedValueOnce([full("2", "/old", "/zh/page")])
+      expect(await findRedirectConflict("/zh", "/zh-cn", "2", true)).toBeNull()
+    })
+  })
 })

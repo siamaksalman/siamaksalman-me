@@ -60,11 +60,13 @@ async function loadEnabledMap(): Promise<Map<string, RedirectTarget>> {
     SELECT source_path, destination, permanent, match_prefix FROM redirects WHERE enabled = true
   `) as (Pick<RedirectRow, "source_path" | "destination" | "permanent"> & { match_prefix?: boolean })[]
   const map = new Map<string, RedirectTarget>()
-  for (const r of rows) map.set(r.source_path, {
+  for (const r of rows) {
+    map.set(r.source_path, {
       destination: r.destination,
       permanent: r.permanent,
       match_prefix: r.match_prefix === true,
     })
+  }
   return map
 }
 
@@ -92,26 +94,44 @@ export async function getEnabledRedirectMap(): Promise<Map<string, RedirectTarge
   }
 }
 
+const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`)
+
 /**
- * Returns an error message if saving (source -> destinationPath) would create a redirect chain:
- * the destination is another enabled redirect's source, or the source is another redirect's
- * destination. Disabled rows and the row being edited are ignored.
+ * Returns an error message if saving (source -> destinationPath) would create a redirect chain or
+ * loop: the destination is covered by another enabled redirect (an exact source, or at/below a
+ * prefix row's source), or the source is another redirect's destination. When the candidate is a
+ * prefix row (matchPrefix), any enabled destination at/below its source is a conflict too, since
+ * that traffic would be redirected a second time. Disabled rows and the row being edited are
+ * ignored. All comparisons use normalized lowercase paths.
  */
 export async function findRedirectConflict(
   source: string,
   destinationPath: string | null,
   excludeId?: string,
+  matchPrefix = false,
 ): Promise<string | null> {
   const rows = (await sql`
-    SELECT id, source_path, destination, enabled FROM redirects
-  `) as Pick<RedirectRow, "id" | "source_path" | "destination" | "enabled">[]
+    SELECT id, source_path, destination, enabled, match_prefix FROM redirects
+  `) as (Pick<RedirectRow, "id" | "source_path" | "destination" | "enabled"> & { match_prefix?: boolean })[]
   for (const r of rows) {
     if (!r.enabled || (excludeId !== undefined && String(r.id) === excludeId)) continue
-    if (destinationPath && r.source_path === destinationPath) {
-      return `Destination ${destinationPath} is itself redirected by another rule; point to its final destination to avoid a chain`
+    if (destinationPath) {
+      const covers = r.source_path === destinationPath || (r.match_prefix === true && under(destinationPath, r.source_path))
+      if (covers) {
+        const final = r.destination.startsWith("/")
+          ? `${r.match_prefix === true ? r.destination.replace(/\/+$/, "") : r.destination}${
+              r.match_prefix === true ? destinationPath.slice(r.source_path.length) : ""
+            }` || "/"
+          : r.destination
+        return `Destination ${destinationPath} is already redirected to ${final} - use that as the destination to avoid a chain`
+      }
     }
-    if (r.destination.startsWith("/") && normalizeSourcePath(r.destination) === source) {
+    const destKey = r.destination.startsWith("/") ? normalizeSourcePath(r.destination) : null
+    if (destKey === source) {
       return `Another redirect already points to ${source}; redirecting it would create a chain`
+    }
+    if (matchPrefix && destKey && under(destKey, source)) {
+      return `Another redirect already points to ${r.destination}, which is inside ${source}; including subpaths would redirect it a second time`
     }
   }
   return null

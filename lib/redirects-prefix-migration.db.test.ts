@@ -18,6 +18,7 @@ const dump = async () =>
 
 describe("migrate-redirects-prefix", () => {
   let afterFirst: unknown[]
+  let stamps: unknown[]
   beforeAll(async () => {
     // Pre-migration shape (PGlite lacks uuid-ossp, so gen_random_uuid()).
     await db.exec(`CREATE TABLE redirects (
@@ -29,12 +30,16 @@ describe("migrate-redirects-prefix", () => {
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     )`)
+    await db.exec(`CREATE FUNCTION touch_updated_at() RETURNS TRIGGER AS $$
+      BEGIN NEW.updated_at = clock_timestamp(); RETURN NEW; END; $$ language 'plpgsql';
+      CREATE TRIGGER t BEFORE UPDATE ON redirects FOR EACH ROW EXECUTE FUNCTION touch_updated_at()`)
     await db.exec(`INSERT INTO redirects (source_path, destination, permanent, enabled) VALUES
       ('/zh', '/custom-zh', false, false),
       ('/es', '/es-ES', true, true),
       ('/old', '/new', true, true)`)
     await db.exec(sqlText)
     afterFirst = await dump()
+    stamps = (await db.query(`SELECT source_path, updated_at FROM redirects ORDER BY source_path`)).rows
     await db.exec(sqlText)
   })
 
@@ -63,6 +68,10 @@ describe("migrate-redirects-prefix", () => {
   it("is idempotent", async () => {
     expect(await dump()).toEqual(afterFirst)
     expect((await db.query(`SELECT count(*)::int AS n FROM redirects`)).rows).toEqual([{ n: 10 }])
+  })
+
+  it("a re-run does not bump updated_at", async () => {
+    expect((await db.query(`SELECT source_path, updated_at FROM redirects ORDER BY source_path`)).rows).toEqual(stamps)
   })
 
   it("the script runs the same statements as the .sql file", () => {
