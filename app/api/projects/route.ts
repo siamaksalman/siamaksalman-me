@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server"
 import { requireContentAccess, unauthorized } from "@/lib/content-auth"
+import { parseAdminListQuery } from "@/lib/admin-list-utils"
+import { listProjectsPage } from "@/lib/admin-lists"
 import { createProject, createProjectSchema, listProjects } from "@/lib/projects"
 
 export async function GET(request: Request) {
   try {
     const access = await requireContentAccess(request)
     if (!access) return unauthorized()
+
+    const query = parseAdminListQuery(new URL(request.url).searchParams)
+    if (query && "error" in query) return NextResponse.json({ error: query.error }, { status: 400 })
+    if (query) return NextResponse.json(await listProjectsPage(query))
 
     const projects = await listProjects()
     return NextResponse.json(projects)
