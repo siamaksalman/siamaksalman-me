@@ -212,6 +212,23 @@ export function buildProjectListSchema(
   }
 }
 
+export function buildPostIndexSchema(posts: Array<{ title: string; slug: string }>, baseUrl: string) {
+  return {
+    "@type": "CollectionPage",
+    url: `${baseUrl}/posts`,
+    name: "All articles",
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: posts.map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: `${baseUrl}/posts/${p.slug}`,
+        name: p.title,
+      })),
+    },
+  }
+}
+
 export function buildGraphJsonLd(schemas: Array<Record<string, unknown>>) {
   return {
     "@context": "https://schema.org",

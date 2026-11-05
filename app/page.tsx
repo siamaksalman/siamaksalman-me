@@ -372,6 +372,14 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
               )}
             </Suspense>
             <PostPagination page={page} totalPages={totalPages} q={q} lang={lang} />
+            <p className="pt-8">
+              <Link
+                href="/posts"
+                className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors border-b border-muted-foreground/30 hover:border-foreground pb-px"
+              >
+                All articles →
+              </Link>
+            </p>
           </section>
 
           {/* ── FAQ ──────────────────────────────────────────────────────── */}
@@ -443,6 +451,14 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
               </p>
               <nav aria-label="Footer navigation">
                 <ul className="flex gap-6 list-none p-0 m-0">
+                  <li>
+                    <Link
+                      href="/posts"
+                      className="font-mono text-[9px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Articles
+                    </Link>
+                  </li>
                   <li>
                     <Link
                       href="/projects"

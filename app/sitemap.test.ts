@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 vi.mock("@/lib/db", () => ({ sql: vi.fn() }))
 vi.mock("@/lib/projects", () => ({ listProjects: vi.fn(async () => []) }))
 
-import sitemap, { revalidate } from "@/app/sitemap"
+import sitemap, { dynamic } from "@/app/sitemap"
 import { sql } from "@/lib/db"
 
 const sqlMock = vi.mocked(sql)
@@ -17,9 +17,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs())
 
 describe("sitemap", () => {
-  it("revalidates on a timer, so posts published between deploys get listed", () => {
-    // Without a revalidate export Next prerenders the sitemap once at build time.
-    expect(revalidate).toBe(3600)
+  it("is rendered per request, so it never serves a cached list of posts", () => {
+    // Prerendering or ISR caches the DB queries in Next's data cache and drops new posts.
+    expect(dynamic).toBe("force-dynamic")
+  })
+
+  it("lists the /posts index", async () => {
+    sqlMock.mockResolvedValue([] as never)
+    const urls = (await sitemap()).map((e) => e.url)
+    expect(urls).toContain(`${BASE}/posts`)
   })
 
   it("lists every published post returned by the database", async () => {

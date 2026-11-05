@@ -133,3 +133,21 @@ describe("buildProjectListSchema", () => {
     })
   })
 })
+
+describe("buildPostIndexSchema", () => {
+  it("lists every post in order with absolute URLs", async () => {
+    const { buildPostIndexSchema } = await import("@/lib/seo")
+    const schema = buildPostIndexSchema(
+      [
+        { title: "B", slug: "b" },
+        { title: "A", slug: "a" },
+      ],
+      "https://x.test",
+    )
+    expect(schema.url).toBe("https://x.test/posts")
+    expect(schema.mainEntity.itemListElement.map((i) => i.url)).toEqual([
+      "https://x.test/posts/b",
+      "https://x.test/posts/a",
+    ])
+  })
+})
