@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isRedirectableSource, normalizeSourcePath, resolveLocaleAlias, validateRedirectInput } from "@/lib/redirects"
+import { isRedirectableSource, normalizeSourcePath, validateRedirectInput } from "@/lib/redirects"
 
 describe("normalizeSourcePath", () => {
   it("strips query, lowercases, and trims trailing slash", () => {
@@ -15,22 +15,10 @@ describe("normalizeSourcePath", () => {
   })
 })
 
-describe("resolveLocaleAlias", () => {
-  it("maps short codes to locales", () => {
-    expect(resolveLocaleAlias("/zh")).toBe("/zh-CN")
-    expect(resolveLocaleAlias("/ZH/posts/x")).toBe("/zh-CN/posts/x")
-  })
-  it("returns null when no alias applies", () => {
-    expect(resolveLocaleAlias("/zh-CN")).toBeNull()
-    expect(resolveLocaleAlias("/en")).toBeNull()
-    expect(resolveLocaleAlias("/posts/x")).toBeNull()
-  })
-})
-
 describe("validateRedirectInput", () => {
   const base = { source_path: "/old", destination: "/new", permanent: true, enabled: true }
   it("accepts a valid input and normalizes source", () => {
-    expect(validateRedirectInput({ ...base, source_path: "/Old/" })).toEqual({ ok: true, value: base })
+    expect(validateRedirectInput({ ...base, source_path: "/Old/" })).toEqual({ ok: true, value: { ...base, match_prefix: false } })
     expect(validateRedirectInput({ ...base, destination: "https://example.com/a" }).ok).toBe(true)
   })
   it("rejects protocol-relative destinations", () => {
@@ -52,9 +40,55 @@ describe("validateRedirectInput", () => {
   it("rejects source equal to destination", () => {
     expect(validateRedirectInput({ ...base, source_path: "/a", destination: "/A/" }).ok).toBe(false)
   })
-  it("rejects sources handled by locale alias", () => {
-    expect(validateRedirectInput({ ...base, source_path: "/zh" }).ok).toBe(false)
-    expect(validateRedirectInput({ ...base, source_path: "/zh/posts/x" }).ok).toBe(false)
+  it("accepts locale short codes as ordinary sources and destinations", () => {
+    expect(validateRedirectInput({ ...base, source_path: "/zh", destination: "/zh-CN" })).toMatchObject({
+      ok: true,
+      value: { source_path: "/zh", destination: "/zh-CN" },
+    })
+    expect(validateRedirectInput({ ...base, destination: "/zh" })).toMatchObject({ ok: true, value: { destination: "/zh" } })
+  })
+  it("defaults match_prefix to false and coerces it", () => {
+    expect(validateRedirectInput(base)).toMatchObject({ ok: true, value: { match_prefix: false } })
+    expect(validateRedirectInput({ ...base, match_prefix: true })).toMatchObject({ ok: true, value: { match_prefix: true } })
+  })
+})
+
+describe("validateRedirectInput prefix rows", () => {
+  const prefix = { source_path: "/zh", destination: "/zh-CN", permanent: true, enabled: true, match_prefix: true }
+  it("accepts a locale prefix row", () => {
+    expect(validateRedirectInput(prefix)).toEqual({ ok: true, value: prefix })
+  })
+  it("strips trailing slashes from the destination", () => {
+    expect(validateRedirectInput({ ...prefix, destination: "/zh-CN/" })).toMatchObject({ ok: true, value: { destination: "/zh-CN" } })
+  })
+  it("rejects absolute URL destinations", () => {
+    const r = validateRedirectInput({ ...prefix, destination: "https://example.com/x" })
+    expect(!r.ok && r.error).toMatch(/path/)
+  })
+  it("rejects a root source", () => {
+    const r = validateRedirectInput({ ...prefix, source_path: "/", destination: "/home" })
+    expect(!r.ok && r.error).toMatch(/root/i)
+  })
+  it("rejects destinations equal to or under the source (loop)", () => {
+    for (const d of ["/zh", "/ZH/", "/zh/b"]) {
+      const r = validateRedirectInput({ ...prefix, destination: d })
+      expect(r.ok, d).toBe(false)
+    }
+    expect(!validateRedirectInput({ ...prefix, source_path: "/a", destination: "/a/b" }).ok).toBe(true)
+    expect(validateRedirectInput({ ...prefix, source_path: "/a", destination: "/ab" }).ok).toBe(true)
+  })
+  it("rejects query strings and fragments in the destination", () => {
+    expect(validateRedirectInput({ ...prefix, destination: "/zh-CN?a=1" }).ok).toBe(false)
+    expect(validateRedirectInput({ ...prefix, destination: "/zh-CN#h" }).ok).toBe(false)
+  })
+  it("still applies isRedirectableSource", () => {
+    expect(validateRedirectInput({ ...prefix, source_path: "/admin", destination: "/x" }).ok).toBe(false)
+  })
+  it("converts a same-host absolute destination to a path", () => {
+    expect(validateRedirectInput({ ...prefix, destination: "http://localhost:3000/zh-CN" })).toMatchObject({
+      ok: true,
+      value: { destination: "/zh-CN" },
+    })
   })
 })
 
@@ -94,13 +128,6 @@ describe("isRedirectableSource", () => {
 
 describe("validateRedirectInput hardening", () => {
   const base = { source_path: "/old", destination: "/new", permanent: true, enabled: true }
-  it("rewrites alias destinations to the locale target", () => {
-    expect(validateRedirectInput({ ...base, destination: "/zh" })).toMatchObject({ ok: true, value: { destination: "/zh-CN" } })
-    expect(validateRedirectInput({ ...base, destination: "/ZH/posts/x/?a=1#h" })).toMatchObject({
-      ok: true,
-      value: { destination: "/zh-CN/posts/x?a=1#h" },
-    })
-  })
   it("converts same-host absolute destinations to paths", () => {
     expect(validateRedirectInput({ ...base, destination: "http://localhost:3000/a?x=1#h" })).toMatchObject({
       ok: true,
@@ -123,6 +150,6 @@ describe("validateRedirectInput hardening", () => {
     expect(!r.ok && r.error).toMatch(/path on this site/)
   })
   it("accepts a full same-host URL as source", () => {
-    expect(validateRedirectInput({ ...base, source_path: "http://localhost:3000/Old?q=1" })).toEqual({ ok: true, value: base })
+    expect(validateRedirectInput({ ...base, source_path: "http://localhost:3000/Old?q=1" })).toEqual({ ok: true, value: { ...base, match_prefix: false } })
   })
 })

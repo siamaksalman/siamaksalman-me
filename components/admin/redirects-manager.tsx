@@ -15,9 +15,15 @@ interface FormState {
   destination: string
   permanent: boolean
   enabled: boolean
+  match_prefix: boolean
 }
 
-const EMPTY_FORM: FormState = { source_path: "", destination: "", permanent: true, enabled: true }
+const EMPTY_FORM: FormState = { source_path: "", destination: "", permanent: true, enabled: true, match_prefix: false }
+
+function prefixExample(source: string, destination: string) {
+  const trim = (v: string, fallback: string) => v.trim().replace(/\/+$/, "") || fallback
+  return `${trim(source, "/old")}/anything \u2192 ${trim(destination, "/new")}/anything`
+}
 
 async function readError(res: Response, fallback: string) {
   try {
@@ -78,6 +84,7 @@ export function RedirectsManager() {
       destination: row.destination,
       permanent: row.permanent,
       enabled: row.enabled,
+      match_prefix: row.match_prefix === true,
     })
     setError("")
   }
@@ -114,6 +121,7 @@ export function RedirectsManager() {
           destination: row.destination,
           permanent: row.permanent,
           enabled,
+          match_prefix: row.match_prefix === true,
         }),
       })
       if (!res.ok) throw new Error(await readError(res, "Failed to update redirect"))
@@ -144,9 +152,8 @@ export function RedirectsManager() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-neutral-500">
-        Changes can take up to ~30 seconds to take effect. Locale short-codes such as{" "}
-        <code className="text-xs">/zh</code> &rarr; <code className="text-xs">/zh-CN</code> are built in and don&apos;t need
-        a redirect here. Browsers cache permanent (308) redirects, so editing or disabling one may not reach returning visitors.
+        Changes can take up to ~30 seconds to take effect. Browsers cache permanent (308) redirects, so editing or
+        disabling one may not reach returning visitors.
       </p>
 
       <form
@@ -201,6 +208,22 @@ export function RedirectsManager() {
               Enabled
             </Label>
           </div>
+        </div>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            <Switch
+              id="redirect-prefix"
+              checked={form.match_prefix}
+              onCheckedChange={(match_prefix) => setForm({ ...form, match_prefix })}
+              aria-describedby="redirect-prefix-hint"
+            />
+            <Label htmlFor="redirect-prefix" className="text-sm text-neutral-700">
+              Also redirect everything below this path
+            </Label>
+          </div>
+          <p id="redirect-prefix-hint" className="text-xs text-neutral-500">
+            Example: <code>{prefixExample(form.source_path, form.destination)}</code>
+          </p>
         </div>
 
         {error && (
@@ -266,6 +289,11 @@ export function RedirectsManager() {
                       <code className="text-xs break-all">{row.source_path}</code>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0 text-neutral-400" />
                       <code className="text-xs break-all">{row.destination}</code>
+                      {row.match_prefix && (
+                        <Badge variant="outline" className="shrink-0">
+                          + subpaths
+                        </Badge>
+                      )}
                     </div>
                   </td>
                   <td className="px-4 py-3">

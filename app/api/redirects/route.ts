@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     if (parsed.value.enabled) {
       const { source_path: source, destination } = parsed.value
       const destPath = destination.startsWith("/") ? normalizeSourcePath(destination) : null
-      const conflict = await findRedirectConflict(source, destPath)
+      const conflict = await findRedirectConflict(source, destPath, undefined, parsed.value.match_prefix)
       if (conflict) return NextResponse.json({ error: conflict }, { status: 400 })
     }
 
