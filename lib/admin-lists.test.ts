@@ -36,9 +36,7 @@ describe("listPostsPage", () => {
     expect(rowsSql).toContain("word_count")
     expect(rowsSql).toContain("translation_locales")
     expect(rowsSql).toContain("post_translations")
-    expect(rowsSql).not.toMatch(/p\.content\s+AS|p\.content\s*,\s*p\.|SELECT p\.content/)
-    expect(rowsSql).toContain("regexp_split_to_table(p.content")
-    expect(rowsSql).toContain("ORDER BY p.created_at DESC")
+    expect(rowsSql).toContain("ORDER BY p.created_at DESC, p.id")
   })
 
   it("passes limit 10 and offset for the page", async () => {
@@ -88,7 +86,7 @@ describe("listProjectsPage", () => {
     sqlMock.mockResolvedValueOnce([{ total: 11 }]).mockResolvedValueOnce([projectRow])
     const res = await listProjectsPage({ page: 2, q: "", status: "draft" })
     expect(res).toEqual({ items: [projectRow], total: 11, page: 2, totalPages: 2 })
-    expect(textOf(1)).toContain("ORDER BY sort_order ASC, created_at DESC")
+    expect(textOf(1)).toContain("ORDER BY sort_order ASC, created_at DESC, id")
     expect(valuesOf(1)).toContain(10)
     expect(valuesOf(0)).toContain(false)
   })

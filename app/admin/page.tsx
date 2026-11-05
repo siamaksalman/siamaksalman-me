@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import type { Post, Project } from "@/lib/types"
-import type { AdminPostItem } from "@/lib/admin-list-utils"
+import type { AdminPostItem, AdminStatus } from "@/lib/admin-list-utils"
 import type { CreateProjectInput } from "@/lib/projects"
 import { ProjectEditor } from "@/components/project-editor"
 import { ProjectList } from "@/components/project-list"
@@ -36,7 +36,7 @@ function ListBody<T>({ noun, list, filtered, render }: ListBodyProps<T>) {
       </div>
     )
   }
-  if (!data) return <p className="text-muted-foreground">Loading...</p>
+  if (!data) return <p role="status" className="text-muted-foreground">Loading...</p>
   return (
     <div className="space-y-4" aria-busy={loading}>
       {data.items.length === 0 ? (
@@ -44,7 +44,9 @@ function ListBody<T>({ noun, list, filtered, render }: ListBodyProps<T>) {
       ) : (
         <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>{render(data.items)}</div>
       )}
-      <ListPagination noun={noun} page={data.page} totalPages={data.totalPages} total={data.total} onPageChange={list.setPage} />
+      {data.total > 0 && (
+        <ListPagination noun={noun} page={data.page} totalPages={data.totalPages} total={data.total} onPageChange={list.setPage} />
+      )}
     </div>
   )
 }
@@ -58,6 +60,10 @@ export default function AdminPage() {
   const [loadingEditId, setLoadingEditId] = useState<string | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
   const fetchPosts = postList.reload
+  const { setQ: setPostQ, setStatus: setPostStatus, setPage: setPostPage } = postList
+  const onPostQ = useCallback((q: string) => { setEditError(null); setPostQ(q) }, [setPostQ])
+  const onPostStatus = useCallback((s: AdminStatus) => { setEditError(null); setPostStatus(s) }, [setPostStatus])
+  const onPostPage = useCallback((p: number) => { setEditError(null); setPostPage(p) }, [setPostPage])
 
   const [tab, setTab] = useState("posts")
   const projectList = useAdminList<Project>("/api/projects")
@@ -231,9 +237,9 @@ export default function AdminPage() {
             <ListToolbar
               noun="posts"
               q={postList.q}
-              onQChange={postList.setQ}
+              onQChange={onPostQ}
               status={postList.status}
-              onStatusChange={postList.setStatus}
+              onStatusChange={onPostStatus}
             />
             {editError && (
               <p role="alert" className="text-sm text-destructive">
@@ -242,7 +248,7 @@ export default function AdminPage() {
             )}
             <ListBody
               noun="posts"
-              list={postList}
+              list={{ ...postList, setPage: onPostPage }}
               filtered={postList.q !== "" || postList.status !== "all"}
               render={(items) => (
                 <PostList posts={items} onEdit={handleEditPost} onDelete={handleDelete} loadingEditId={loadingEditId} />

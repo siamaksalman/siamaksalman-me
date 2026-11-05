@@ -52,6 +52,15 @@ describe("GET /api/posts", () => {
     expect(sqlMock).not.toHaveBeenCalled()
   })
 
+  it("treats empty page= and status=all as paged mode; empty status= is a 400", async () => {
+    postsPage.mockResolvedValue(paged)
+    await GET_POSTS(req("?page="))
+    expect(postsPage).toHaveBeenLastCalledWith({ page: 1, q: "", status: "all" })
+    await GET_POSTS(req("?status=all"))
+    expect(postsPage).toHaveBeenLastCalledWith({ page: 1, q: "", status: "all" })
+    expect((await GET_POSTS(req("?status="))).status).toBe(400)
+  })
+
   it("400s on invalid status", async () => {
     expect((await GET_POSTS(req("?status=nope"))).status).toBe(400)
     expect(postsPage).not.toHaveBeenCalled()

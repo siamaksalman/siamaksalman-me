@@ -32,7 +32,7 @@ export async function listPostsPage(query: AdminListQuery): Promise<AdminPage<Ad
     FROM posts p
     WHERE (${published}::boolean IS NULL OR p.published = ${published}::boolean)
       AND (${like}::text IS NULL OR p.title ILIKE ${like} OR p.slug ILIKE ${like} OR p.excerpt ILIKE ${like})
-    ORDER BY p.created_at DESC
+    ORDER BY p.created_at DESC, p.id
     LIMIT ${ADMIN_PAGE_SIZE} OFFSET ${offset}`
   return { items: items as AdminPostItem[], total, page, totalPages }
 }
@@ -54,7 +54,7 @@ export async function listProjectsPage(query: AdminListQuery): Promise<AdminPage
     SELECT * FROM projects
     WHERE (${published}::boolean IS NULL OR published = ${published}::boolean)
       AND (${like}::text IS NULL OR name ILIKE ${like} OR slug ILIKE ${like} OR tagline ILIKE ${like})
-    ORDER BY sort_order ASC, created_at DESC
+    ORDER BY sort_order ASC, created_at DESC, id
     LIMIT ${ADMIN_PAGE_SIZE} OFFSET ${offset}`
   return { items: items as Project[], total, page, totalPages }
 }
