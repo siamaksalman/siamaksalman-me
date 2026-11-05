@@ -1,11 +1,11 @@
 import { getSiteUrl } from "@/lib/site"
-import { SUPPORTED_LANGUAGES } from "@/lib/types"
 
 export type RedirectInput = {
   source_path: string
   destination: string
   permanent: boolean
   enabled: boolean
+  match_prefix: boolean
 }
 
 function stripWww(host: string): string {
@@ -47,15 +47,6 @@ export function normalizeSourcePath(input: string): string | null {
   p = p.toLowerCase()
   if (p.length > 1) p = p.replace(/\/+$/, "")
   return p || "/"
-}
-
-export function resolveLocaleAlias(pathname: string): string | null {
-  const m = /^\/([^/]+)(\/.*)?$/.exec(pathname)
-  if (!m) return null
-  const seg = m[1].toLowerCase()
-  const lang = SUPPORTED_LANGUAGES.find((l) => l.code !== "en" && l.code === seg)
-  if (!lang) return null
-  return `/${lang.locale}${m[2] ?? ""}`
 }
 
 const EXCLUDED_PREFIXES = ["/api", "/_next/static", "/_next/image"]
@@ -102,17 +93,24 @@ export function validateRedirectInput(
       error: "Destination must start with a single / or be an http(s):// URL",
     }
   }
+  const matchPrefix = r.match_prefix === undefined ? false : Boolean(r.match_prefix)
   const destNormalized = destination.startsWith("/") ? normalizeSourcePath(destination) : null
-  const aliasTarget = destNormalized ? resolveLocaleAlias(destNormalized) : null
-  if (aliasTarget) {
-    const rest = destination.slice(/^[^?#]*/.exec(destination)![0].length)
-    destination = `${aliasTarget}${rest}`
-  }
   if (destNormalized === source) {
     return { ok: false, error: "Source and destination must differ" }
   }
-  if (resolveLocaleAlias(source)) {
-    return { ok: false, error: "Source is already handled by a locale alias" }
+  if (matchPrefix) {
+    if (source === "/") return { ok: false, error: "The root path cannot be redirected with subpaths" }
+    if (!destination.startsWith("/")) {
+      return { ok: false, error: "A redirect that includes subpaths needs a destination path starting with / (not a full URL)" }
+    }
+    if (/[?#]/.test(destination)) {
+      return { ok: false, error: "A redirect that includes subpaths cannot have a query string or fragment in its destination" }
+    }
+    destination = destination.replace(/\/+$/, "") || "/"
+    const destKey = normalizeSourcePath(destination)
+    if (destKey && (destKey === source || destKey.startsWith(`${source}/`))) {
+      return { ok: false, error: "The destination is inside the source path, which would redirect forever" }
+    }
   }
   return {
     ok: true,
@@ -121,6 +119,7 @@ export function validateRedirectInput(
       destination,
       permanent: r.permanent === undefined ? true : Boolean(r.permanent),
       enabled: r.enabled === undefined ? true : Boolean(r.enabled),
+      match_prefix: matchPrefix,
     },
   }
 }

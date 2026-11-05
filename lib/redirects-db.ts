@@ -7,7 +7,7 @@ export type RedirectRow = RedirectInput & {
   updated_at: string
 }
 
-type RedirectTarget = { destination: string; permanent: boolean }
+type RedirectTarget = { destination: string; permanent: boolean; match_prefix: boolean }
 
 const CACHE_TTL_MS = 30_000
 let cache: { map: Map<string, RedirectTarget>; expires: number } | null = null
@@ -18,16 +18,16 @@ function clearCache() {
 
 export async function listRedirects(): Promise<RedirectRow[]> {
   return (await sql`
-    SELECT id, source_path, destination, permanent, enabled, created_at, updated_at
+    SELECT id, source_path, destination, permanent, enabled, match_prefix, created_at, updated_at
     FROM redirects ORDER BY created_at DESC
   `) as RedirectRow[]
 }
 
 export async function createRedirect(v: RedirectInput): Promise<RedirectRow> {
   const [row] = await sql`
-    INSERT INTO redirects (source_path, destination, permanent, enabled)
-    VALUES (${v.source_path}, ${v.destination}, ${v.permanent}, ${v.enabled})
-    RETURNING id, source_path, destination, permanent, enabled, created_at, updated_at
+    INSERT INTO redirects (source_path, destination, permanent, enabled, match_prefix)
+    VALUES (${v.source_path}, ${v.destination}, ${v.permanent}, ${v.enabled}, ${v.match_prefix})
+    RETURNING id, source_path, destination, permanent, enabled, match_prefix, created_at, updated_at
   `
   clearCache()
   return row as RedirectRow
@@ -37,9 +37,10 @@ export async function updateRedirect(id: string, v: RedirectInput): Promise<Redi
   const [row] = await sql`
     UPDATE redirects
     SET source_path = ${v.source_path}, destination = ${v.destination},
-        permanent = ${v.permanent}, enabled = ${v.enabled}, updated_at = NOW()
+        permanent = ${v.permanent}, enabled = ${v.enabled},
+        match_prefix = ${v.match_prefix}, updated_at = NOW()
     WHERE id = ${id}
-    RETURNING id, source_path, destination, permanent, enabled, created_at, updated_at
+    RETURNING id, source_path, destination, permanent, enabled, match_prefix, created_at, updated_at
   `
   clearCache()
   return (row as RedirectRow) ?? null
@@ -56,10 +57,14 @@ let lastGood: Map<string, RedirectTarget> | null = null
 
 async function loadEnabledMap(): Promise<Map<string, RedirectTarget>> {
   const rows = (await sql`
-    SELECT source_path, destination, permanent FROM redirects WHERE enabled = true
-  `) as Pick<RedirectRow, "source_path" | "destination" | "permanent">[]
+    SELECT source_path, destination, permanent, match_prefix FROM redirects WHERE enabled = true
+  `) as (Pick<RedirectRow, "source_path" | "destination" | "permanent"> & { match_prefix?: boolean })[]
   const map = new Map<string, RedirectTarget>()
-  for (const r of rows) map.set(r.source_path, { destination: r.destination, permanent: r.permanent })
+  for (const r of rows) map.set(r.source_path, {
+      destination: r.destination,
+      permanent: r.permanent,
+      match_prefix: r.match_prefix === true,
+    })
   return map
 }
 

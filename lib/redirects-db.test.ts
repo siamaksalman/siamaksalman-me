@@ -3,12 +3,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 const sqlMock = vi.fn()
 vi.mock("@/lib/db", () => ({ sql: (...args: unknown[]) => sqlMock(...args) }))
 
-import { getEnabledRedirectMap, createRedirect, findRedirectConflict } from "./redirects-db"
+import { getEnabledRedirectMap, createRedirect, updateRedirect, listRedirects, findRedirectConflict } from "./redirects-db"
 
-const row = (source: string, destination: string, permanent = true) => ({
+const row = (source: string, destination: string, permanent = true, match_prefix = false) => ({
   source_path: source,
   destination,
   permanent,
+  match_prefix,
 })
 
 describe("redirects-db", () => {
@@ -23,11 +24,36 @@ describe("redirects-db", () => {
   })
 
   it("returns enabled rows keyed by source_path", async () => {
-    sqlMock.mockResolvedValueOnce([row("/old", "/new"), row("/tmp", "https://x.com", false)])
+    sqlMock.mockResolvedValueOnce([row("/old", "/new"), row("/tmp", "https://x.com", false), row("/zh", "/zh-CN", true, true)])
     const map = await getEnabledRedirectMap()
-    expect(map.get("/old")).toEqual({ destination: "/new", permanent: true })
-    expect(map.get("/tmp")).toEqual({ destination: "https://x.com", permanent: false })
-    expect(map.size).toBe(2)
+    expect(map.get("/old")).toEqual({ destination: "/new", permanent: true, match_prefix: false })
+    expect(map.get("/tmp")).toEqual({ destination: "https://x.com", permanent: false, match_prefix: false })
+    expect(map.get("/zh")).toEqual({ destination: "/zh-CN", permanent: true, match_prefix: true })
+    expect(map.size).toBe(3)
+  })
+
+  it("treats a row without match_prefix as exact", async () => {
+    sqlMock.mockResolvedValueOnce([{ source_path: "/legacy", destination: "/new", permanent: true }])
+    vi.setSystemTime(new Date("2033-01-01T00:00:00Z"))
+    const map = await getEnabledRedirectMap()
+    expect(map.get("/legacy")?.match_prefix).toBe(false)
+  })
+
+  it("reads and writes match_prefix in the list/create/update queries", async () => {
+    const text = () => (sqlMock.mock.calls.at(-1)![0] as TemplateStringsArray).join("?")
+    const input = { source_path: "/zh", destination: "/zh-CN", permanent: true, enabled: true, match_prefix: true }
+    sqlMock.mockResolvedValueOnce([])
+    await listRedirects()
+    expect(text()).toMatch(/match_prefix/)
+    sqlMock.mockResolvedValueOnce([{ id: "1", ...input }])
+    await createRedirect(input)
+    expect(text()).toMatch(/INSERT INTO redirects \([^)]*match_prefix/)
+    expect(text()).toMatch(/RETURNING[^]*match_prefix/)
+    expect(sqlMock.mock.calls.at(-1)!.slice(1)).toContain(true)
+    sqlMock.mockResolvedValueOnce([{ id: "1", ...input }])
+    await updateRedirect("1", input)
+    expect(text()).toMatch(/match_prefix = /)
+    expect(text()).toMatch(/RETURNING[^]*match_prefix/)
   })
 
   it("does not query again within 30s", async () => {
@@ -47,7 +73,7 @@ describe("redirects-db", () => {
     sqlMock.mockResolvedValueOnce([row("/a", "/b")])
     await getEnabledRedirectMap()
     sqlMock.mockResolvedValueOnce([{ id: "1", source_path: "/c", destination: "/d", permanent: true, enabled: true }])
-    await createRedirect({ source_path: "/c", destination: "/d", permanent: true, enabled: true })
+    await createRedirect({ source_path: "/c", destination: "/d", permanent: true, enabled: true, match_prefix: false })
     sqlMock.mockResolvedValueOnce([row("/a", "/b"), row("/c", "/d")])
     const map = await getEnabledRedirectMap()
     expect(sqlMock).toHaveBeenCalledTimes(3)
@@ -89,7 +115,7 @@ describe("getEnabledRedirectMap failure handling", () => {
     vi.advanceTimersByTime(31_000)
     sqlMock.mockRejectedValueOnce(new Error("boom"))
     const map = await mod.getEnabledRedirectMap()
-    expect(map.get("/a")).toEqual({ destination: "/b", permanent: true })
+    expect(map.get("/a")).toEqual({ destination: "/b", permanent: true, match_prefix: false })
     await mod.getEnabledRedirectMap()
     expect(sqlMock).toHaveBeenCalledTimes(2)
   })

@@ -1,19 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 import { resolveRedirect } from "@/lib/redirect-response"
 
-const map = (entries: Record<string, { destination: string; permanent: boolean }>) => async () =>
-  new Map(Object.entries(entries))
+type Entry = { destination: string; permanent: boolean; match_prefix?: boolean }
+const map = (entries: Record<string, Entry>) => async () =>
+  new Map(Object.entries(entries).map(([k, v]) => [k, { match_prefix: false, ...v }]))
 
 describe("resolveRedirect", () => {
-  it("redirects locale aliases with 308 and preserves the query, without touching the DB", async () => {
-    const lookup = vi.fn(map({}))
-    expect(await resolveRedirect("/zh/posts/x", "?y=1", lookup)).toEqual({
-      location: "/zh-CN/posts/x?y=1",
-      status: 308,
-    })
-    expect(lookup).not.toHaveBeenCalled()
-  })
-
   it("uses 308 for permanent and 307 for temporary DB redirects", async () => {
     const lookup = map({
       "/old": { destination: "/new", permanent: true },
@@ -53,5 +45,56 @@ describe("resolveRedirect", () => {
   it("falls back to the raw pathname when decoding fails", async () => {
     const lookup = map({ "/bad%zz": { destination: "/new", permanent: true } })
     expect(await resolveRedirect("/bad%zz", "", lookup)).toEqual({ location: "/new", status: 308 })
+  })
+
+  describe("prefix rows", () => {
+    const zh = { "/zh": { destination: "/zh-CN", permanent: true, match_prefix: true } }
+    it("matches the source itself, nested paths (keeping query) and trailing slash", async () => {
+      expect(await resolveRedirect("/zh", "", map(zh))).toEqual({ location: "/zh-CN", status: 308 })
+      expect(await resolveRedirect("/zh/", "", map(zh))).toEqual({ location: "/zh-CN", status: 308 })
+      expect(await resolveRedirect("/zh/posts/x", "?y=1", map(zh))).toEqual({ location: "/zh-CN/posts/x?y=1", status: 308 })
+    })
+    it("does not match other segments sharing the prefix text", async () => {
+      expect(await resolveRedirect("/zh-CN", "", map(zh))).toBeNull()
+      expect(await resolveRedirect("/zh-CN/posts/x", "", map(zh))).toBeNull()
+      expect(await resolveRedirect("/zhx", "", map(zh))).toBeNull()
+    })
+    it("preserves the case of the remainder while matching case-insensitively", async () => {
+      expect(await resolveRedirect("/ZH/Posts/My-Post", "", map(zh))).toEqual({ location: "/zh-CN/Posts/My-Post", status: 308 })
+    })
+    it("keeps the remainder percent-encoded", async () => {
+      expect((await resolveRedirect("/zh/caf%C3%A9", "", map(zh)))?.location).toBe("/zh-CN/caf%C3%A9")
+    })
+    it("exact rows beat prefix rows", async () => {
+      const lookup = map({ ...zh, "/zh/special": { destination: "/elsewhere", permanent: false } })
+      expect(await resolveRedirect("/zh/special", "", lookup)).toEqual({ location: "/elsewhere", status: 307 })
+      expect(await resolveRedirect("/zh/other", "", lookup)).toEqual({ location: "/zh-CN/other", status: 308 })
+    })
+    it("the longest prefix wins", async () => {
+      const lookup = map({
+        ...zh,
+        "/zh/blog": { destination: "/news", permanent: false, match_prefix: true },
+      })
+      expect(await resolveRedirect("/zh/blog/a/b", "", lookup)).toEqual({ location: "/news/a/b", status: 307 })
+      expect(await resolveRedirect("/zh/blogger", "", lookup)).toEqual({ location: "/zh-CN/blogger", status: 308 })
+    })
+    it("a non-prefix row never matches subpaths", async () => {
+      const lookup = map({ "/zh": { destination: "/zh-CN", permanent: true } })
+      expect(await resolveRedirect("/zh/posts/x", "", lookup)).toBeNull()
+    })
+    it("tolerates a destination with a trailing slash and a root destination", async () => {
+      const lookup = map({ "/a": { destination: "/b/", permanent: true, match_prefix: true }, "/r": { destination: "/", permanent: true, match_prefix: true } })
+      expect((await resolveRedirect("/a/x", "", lookup))?.location).toBe("/b/x")
+      expect((await resolveRedirect("/r", "", lookup))?.location).toBe("/")
+      expect((await resolveRedirect("/r/x", "", lookup))?.location).toBe("/x")
+    })
+    it("does not follow a second hop", async () => {
+      const lookup = map({ ...zh, "/zh-cn": { destination: "/elsewhere", permanent: true } })
+      expect((await resolveRedirect("/zh/x", "", lookup))?.location).toBe("/zh-CN/x")
+    })
+    it("fails open on lookup failure and returns null with an empty map", async () => {
+      expect(await resolveRedirect("/zh/x", "", () => Promise.reject(new Error("db")))).toBeNull()
+      expect(await resolveRedirect("/zh/x", "", map({}))).toBeNull()
+    })
   })
 })

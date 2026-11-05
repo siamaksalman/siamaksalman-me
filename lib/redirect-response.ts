@@ -1,6 +1,6 @@
-import { normalizeSourcePath, resolveLocaleAlias } from "@/lib/redirects"
+import { normalizeSourcePath } from "@/lib/redirects"
 
-type Target = { destination: string; permanent: boolean }
+type Target = { destination: string; permanent: boolean; match_prefix: boolean }
 export type RedirectResult = { location: string; status: 307 | 308 }
 
 // Merge the request's query into the destination. The destination's own params win: request
@@ -20,16 +20,26 @@ function withQuery(destination: string, search: string): string {
   return `${path}${qs ? `?${qs}` : ""}${hash}`
 }
 
-// Single hop only: locale aliases first (no DB access), then the DB map. Fails open (null)
-// if the lookup throws so a database outage never breaks page rendering.
+// Remainder of the request path below the matched prefix (original case, still percent-encoded
+// when the raw and decoded paths split into the same segments).
+function remainderBelow(prefixSegments: number, pathname: string, decoded: string): string {
+  const split = (p: string) => p.replace(/\/+$/, "").split("/")
+  const raw = split(pathname)
+  const dec = split(decoded)
+  const rest =
+    raw.length === dec.length
+      ? raw.slice(prefixSegments + 1)
+      : dec.slice(prefixSegments + 1).map(encodeURIComponent)
+  return rest.length ? `/${rest.join("/")}` : ""
+}
+
+// Single hop only: the exact row wins, otherwise the longest matching prefix row. Fails open
+// (null) if the lookup throws so a database outage never breaks page rendering.
 export async function resolveRedirect(
   pathname: string,
   search: string,
   lookup: () => Promise<Map<string, Target>>,
 ): Promise<RedirectResult | null> {
-  const alias = resolveLocaleAlias(pathname)
-  if (alias) return { location: `${alias}${search}`, status: 308 }
-
   let decoded = pathname
   try {
     decoded = decodeURIComponent(pathname)
@@ -44,7 +54,19 @@ export async function resolveRedirect(
   } catch {
     return null
   }
-  const hit = map.get(key)
-  if (!hit) return null
-  return { location: withQuery(hit.destination, search), status: hit.permanent ? 308 : 307 }
+  const exact = map.get(key)
+  if (exact) return build(exact.destination, search, exact.permanent)
+  const segments = key.split("/").slice(1)
+  for (let n = segments.length - 1; n >= 1; n--) {
+    const hit = map.get(`/${segments.slice(0, n).join("/")}`)
+    if (!hit?.match_prefix) continue
+    const base = hit.destination.replace(/\/+$/, "")
+    const target = `${base}${remainderBelow(n, pathname, decoded)}` || "/"
+    return build(target, search, hit.permanent)
+  }
+  return null
+}
+
+function build(destination: string, search: string, permanent: boolean): RedirectResult {
+  return { location: withQuery(destination, search), status: permanent ? 308 : 307 }
 }
