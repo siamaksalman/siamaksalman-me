@@ -4,9 +4,11 @@ import { getSiteUrl } from "@/lib/site"
 import { buildLocalizedPostUrls } from "@/lib/seo"
 import { listProjects } from "@/lib/projects"
 
-// Without this, Next prerenders the sitemap at build time and posts published
-// between deploys stay invisible to crawlers until the next deploy.
-export const revalidate = 3600
+// The sitemap must read the database on every request. A cached sitemap (build-time
+// prerender, or ISR with `revalidate`) also puts the Neon HTTP queries in Next's fetch
+// data cache, which is stale-while-revalidate and survives deploys, so newly published
+// posts stayed missing for days. The feed and post pages are dynamic for the same reason.
+export const dynamic = "force-dynamic"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getSiteUrl()
@@ -73,6 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: baseUrl, lastModified: latest ?? new Date(), changeFrequency: "weekly", priority: 1 },
+    { url: `${baseUrl}/posts`, lastModified: latest ?? new Date(), changeFrequency: "weekly", priority: 0.9 },
     ...(projects.length > 0
       ? [{ url: `${baseUrl}/projects`, changeFrequency: "monthly" as const, priority: 0.7 }]
       : []),
