@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import { resolveRedirect } from "@/lib/redirect-response"
 
 type Entry = { destination: string; permanent: boolean; match_prefix?: boolean }
