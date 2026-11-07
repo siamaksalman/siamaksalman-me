@@ -15,6 +15,7 @@ import { buildHomeAlternateLanguages } from "@/lib/locale-copy"
 import { buildListHref } from "@/lib/list-url"
 import { PostSearchForm } from "@/components/post-search-form"
 import { PostPagination } from "@/components/post-pagination"
+import { NewsletterForm } from "@/components/newsletter-form"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { TranslatedPostList } from "@/components/translated-post-list"
@@ -428,20 +429,7 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
             <p className="text-xs text-muted-foreground mb-5">
               Get an email when there is a new article
             </p>
-            <div className="flex items-end gap-4 max-w-sm">
-              <input
-                type="email"
-                placeholder="your email"
-                aria-label="Your email address"
-                className="flex-1 border-b border-border bg-transparent text-sm py-2 outline-none placeholder:text-muted-foreground/40 focus:border-foreground transition-colors"
-              />
-              <button
-                type="button"
-                className="font-mono text-[10px] tracking-widest uppercase border border-foreground px-5 py-2 hover:bg-foreground hover:text-background transition-colors shrink-0"
-              >
-                Subscribe
-              </button>
-            </div>
+            <NewsletterForm />
           </section>
 
           {/* ── Footer ───────────────────────────────────────────────────── */}
