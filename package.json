@@ -15,7 +15,8 @@
     "migrate:post-seo": "node --experimental-vm-modules scripts/migrate-post-seo.js",
     "migrate:projects-search": "node --experimental-vm-modules scripts/migrate-projects-search.js",
     "migrate:redirects": "node --experimental-vm-modules scripts/migrate-redirects.js",
-    "migrate:redirects-prefix": "node --experimental-vm-modules scripts/migrate-redirects-prefix.js"
+    "migrate:redirects-prefix": "node --experimental-vm-modules scripts/migrate-redirects-prefix.js",
+    "migrate:newsletter": "node --experimental-vm-modules scripts/migrate-newsletter.js"
   },
   "dependencies": {
     "@google/generative-ai": "0.24.1",
