@@ -317,7 +317,7 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
             </div>
           </section>
 
-          <CrowRule crow="look" className="left-[4%] md:left-[8%]" crowClassName="h-12 md:h-16" />
+          <CrowRule crow="look" className="left-[4%] md:left-[8%]" crowClassName="h-12 md:h-16 origin-[83%_100%] -rotate-[22deg]" />
 
           {/* ── Writing ──────────────────────────────────────────────────── */}
           <section
