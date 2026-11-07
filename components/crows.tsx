@@ -1,7 +1,48 @@
+"use client"
+
+import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { CROW_ART, type CrowArt, type CrowName } from "@/components/crow-art"
 
 export const MAARITEAL_URL = "https://maariteal.com"
+
+/** Range (percent of the line's width) a crow's left edge can land in. */
+const CROW_MIN_LEFT = 4
+const CROW_MAX_LEFT = 86
+/** Per-load wobble (± percent) around the visitor's own base position. */
+const CROW_JITTER = 4
+const SEED_KEY = "crow-seed"
+
+/** A stable per-visitor seed, kept in localStorage; falls back to a fresh one if storage is blocked. */
+function getVisitorSeed(): number {
+  try {
+    const stored = Number(localStorage.getItem(SEED_KEY))
+    if (Number.isInteger(stored) && stored > 0) return stored
+    const seed = 1 + Math.floor(Math.random() * 0x7fffffff)
+    localStorage.setItem(SEED_KEY, String(seed))
+    return seed
+  } catch {
+    return 1 + Math.floor(Math.random() * 0x7fffffff)
+  }
+}
+
+/** Deterministic 0..1 value from the visitor seed and a crow's name (FNV-1a style mix). */
+function seededUnit(seed: number, name: string): number {
+  let h = 2166136261 ^ seed
+  for (let i = 0; i < name.length; i++) {
+    h = Math.imul(h ^ name.charCodeAt(i), 16777619)
+  }
+  h ^= h >>> 15
+  h = Math.imul(h, 2246822507)
+  h ^= h >>> 13
+  return (h >>> 0) / 0x100000000
+}
+
+function crowLeft(crow: string): number {
+  const base = CROW_MIN_LEFT + seededUnit(getVisitorSeed(), crow) * (CROW_MAX_LEFT - CROW_MIN_LEFT)
+  const jitter = (Math.random() * 2 - 1) * CROW_JITTER
+  return Math.min(CROW_MAX_LEFT, Math.max(CROW_MIN_LEFT, base + jitter))
+}
 
 function ArtSvg({
   art,
@@ -36,20 +77,36 @@ export function CrowRule({
   crow,
   className,
   crowClassName,
+  randomize = true,
 }: {
   crow: CrowName
-  /** Horizontal position of the crow, e.g. "right-[8%]". */
+  /** Fallback horizontal position (used until mount, or when randomize is false), e.g. "right-[8%]". */
   className?: string
   /** Size of the crow, e.g. "h-12 md:h-16". */
   crowClassName?: string
+  /** Place the crow by visitor (stable base spot + small per-load jitter). */
+  randomize?: boolean
 }) {
+  // Computed on the client after mount, so server and client markup match (no hydration mismatch).
+  const [left, setLeft] = useState<number | null>(null)
+  useEffect(() => {
+    if (!randomize) return
+    const id = requestAnimationFrame(() => setLeft(crowLeft(crow)))
+    return () => cancelAnimationFrame(id)
+  }, [randomize, crow])
+
+  const placed = randomize && left !== null
+
   return (
     <div aria-hidden="true" className="relative border-t border-border">
       <div
         className={cn(
           "group absolute bottom-0 text-foreground",
-          className,
+          randomize && "transition-opacity duration-500",
+          randomize && !placed && "opacity-0",
+          !placed && className,
         )}
+        style={placed ? { left: `${left}%` } : undefined}
       >
         <ArtSvg
           art={CROW_ART[crow]}
