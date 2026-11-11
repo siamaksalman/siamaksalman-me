@@ -245,3 +245,85 @@
 /* ─── Accent utilities ─── */
 .text-gold  { color: var(--gold); }
 .border-gold { border-color: var(--gold); }
+
+/* The eyelid briefly covers the eye cutout in each traced silhouette. */
+.crow-lid {
+  transform-box: fill-box;
+  transform: scaleY(0);
+}
+/* Art is y-flipped, so the lid's outer lash line is the box's bottom for the upper lid and top for the lower. */
+.crow-lid--up { transform-origin: 50% 100%; }
+.crow-lid--down { transform-origin: 50% 0%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .crow-lid {
+    animation: crow-blink 7s ease-in-out infinite;
+  }
+  .crow-blink--sit { animation-delay: -2s; }
+  .crow-blink--fly { animation-delay: -4.3s; }
+  .crow-blink--look { animation-delay: -1s; }
+  .crow-blink--branch { animation-delay: -5.5s; }
+
+  @keyframes crow-blink {
+    0%, 91%, 95%, 100% { transform: scaleY(0); }
+    93% { transform: scaleY(1); }
+  }
+}
+
+/* Hover play: each crow reacts in its own way. Runs on an inner group so it never fights the outer rotate/translate utilities.
+   Every loop starts and ends at the neutral pose, and idle motion uses the individual `translate`/`rotate` properties so it
+   composes with the hover `transform` instead of being replaced by it. CrowRule sets [data-play] on hover and clears it only at
+   the end of a cycle, so the loop finishes smoothly after the pointer leaves. */
+.crow-anim {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+/* Rigged parts rotate around their joint, measured in viewBox units. */
+.crow-part { transform-box: view-box; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Idle. */
+  .crow-anim--fly { animation: crow-hover 3.2s ease-in-out infinite; }
+  .crow-leg-front { animation: crow-shuffle 9s ease-in-out infinite; }
+
+  @keyframes crow-hover { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3%; } }
+  @keyframes crow-shuffle {
+    0%, 86%, 100% { rotate: 0deg; }
+    91% { rotate: -10deg; }
+    95% { rotate: 3deg; }
+  }
+
+  /* Hover: loops until the pointer has left and the cycle has ended. */
+  [data-play] .crow-anim--sit { animation: crow-play-shake 0.6s ease-in-out infinite; }
+  [data-play] .crow-anim--fly { animation: crow-hover 3.2s ease-in-out infinite, crow-play-flap 1.2s ease-in-out infinite; }
+  [data-play] .crow-anim--look { animation: crow-play-tilt 1.2s ease-in-out infinite; }
+  [data-play] .crow-anim--branch { animation: crow-play-peck 0.45s ease-in-out infinite; }
+  /* Walker: diagonal gait. The front foot lifts while the planted leg pushes back, the body bobs once per step. */
+  [data-play] .crow-anim--walk { animation: crow-play-bob 1.1s ease-in-out infinite; }
+  [data-play] .crow-leg-front { animation: crow-shuffle 9s ease-in-out infinite, crow-play-stride 1.1s ease-in-out infinite; }
+  [data-play] .crow-leg-back { animation: crow-play-stride-back 1.1s ease-in-out infinite; }
+
+  @keyframes crow-play-shake { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+  @keyframes crow-play-tilt { 0%, 100% { transform: none; } 30%, 70% { transform: rotate(8deg) translateX(2%); } }
+  @keyframes crow-play-peck { 0%, 100% { transform: none; } 50% { transform: rotate(10deg) translateY(3%); } }
+  @keyframes crow-play-flap {
+    0%, 100% { transform: none; }
+    35% { transform: translateY(-5%) rotate(-3deg); }
+    70% { transform: translateY(1%) rotate(1deg); }
+  }
+  @keyframes crow-play-stride {
+    0%, 100% { transform: rotate(0deg); }
+    30% { transform: rotate(-11deg); }
+    70% { transform: rotate(5deg); }
+  }
+  @keyframes crow-play-stride-back {
+    0%, 100% { transform: rotate(0deg); }
+    30% { transform: rotate(6deg); }
+    70% { transform: rotate(-8deg); }
+  }
+  @keyframes crow-play-bob {
+    0%, 50%, 100% { transform: translateY(0); }
+    25%, 75% { transform: translateY(-2%) rotate(-1deg); }
+  }
+}
