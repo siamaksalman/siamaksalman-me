@@ -83,7 +83,7 @@ function ArtSvg({
     <svg
       viewBox={`0 0 ${art.width} ${art.height}`}
       fill="currentColor"
-      className={cn("block w-auto", className)}
+      className={cn("block w-auto overflow-visible", className)}
       {...aria}
     >
       {parts && (
@@ -189,8 +189,7 @@ export function CrowRule({
           crow={crow}
           aria-hidden
           className={cn(
-            "origin-bottom transition-transform duration-300 ease-out",
-            "motion-safe:group-hover:-translate-y-1.5 motion-safe:group-hover:-rotate-6",
+            "origin-bottom transition-transform duration-300 ease-out pointer-events-none",
             crowClassName ?? "h-12 md:h-16",
           )}
         />
