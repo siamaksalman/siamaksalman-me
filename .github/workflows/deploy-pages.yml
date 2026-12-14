@@ -1,0 +1,84 @@
+# Static export → GitHub Pages.
+#
+# Content lives in the Neon Postgres database; publishes happen by rebuilding the site.
+# Two paths:
+#   - workflow_dispatch (manual) / schedule (nightly) — plain rebuild of current content
+#   - repository_dispatch (event type: content-published) — call from your CMS/admin
+#     webhook after a post is published or updated:
+#       curl -X POST https://api.github.com/repos/siamaksalman/siamaksalman-me/dispatches \
+#         -H "Authorization: Bearer <fine-grained PAT with contents:write>" \
+#         -H "Accept: application/vnd.github+json" \
+#         -d '{"event_type":"content-published"}'
+#
+# Required repo secrets:
+#   DATABASE_URL           — Neon connection string (read access is enough)
+#   NEXT_PUBLIC_BASE_URL   — deployed origin incl. Pages subpath, e.g.
+#                            https://siamaksalman.github.io/siamaksalman-me
+# Pages settings: Source = GitHub Actions.
+
+name: Deploy static site to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Nightly rebuild so content changes made in the DB publish without a push.
+    - cron: "17 4 * * *"
+  repository_dispatch:
+    types: [content-published]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build static export
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEXT_PUBLIC_BASE_URL: ${{ secrets.NEXT_PUBLIC_BASE_URL }}
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: node scripts/static-export.mjs
+
+      # NEXT_PUBLIC_* is baked at build time; the workflow's own environment copy is
+      # stripped from the artifact, so re-emit it for inspection in CI logs.
+      - name: Report build origin
+        run: echo "exported for $NEXT_PUBLIC_BASE_URL"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
