@@ -8,6 +8,8 @@ const nextConfig = {
   },
   // Prevent heavy native packages from being bundled server-side
   serverExternalPackages: ["sharp"],
+  // Opt into the agent-driven security upgrade flow (nudge retries, advisory wiring).
+  experimental: { agentUpgrade: "security" },
   // Satisfy Turbopack's requirement when a webpack config is also present
   turbopack: {},
   // Alias sharp to false on the client (webpack path only)
