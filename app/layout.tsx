@@ -8,6 +8,7 @@ import { StackProvider, StackTheme } from "@stackframe/stack"
 import { headers } from "next/headers"
 import { stackServerApp } from "@/lib/stack"
 import { htmlLangAttributes, LOCALE_HEADER } from "@/lib/locale"
+import { isStaticExportEnabled } from "@/lib/static-export"
 import { HtmlLangSync } from "@/components/html-lang-sync"
 import { AUTHOR_NAME, FEED_ALTERNATE_TYPES, getSiteUrl, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, TWITTER_HANDLE } from "@/lib/site"
 
@@ -97,8 +98,21 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const { lang, dir } = htmlLangAttributes((await headers()).get(LOCALE_HEADER))
-  if (!stackServerApp) {
+  // Static export renders one build per locale: STATIC_LOCALE pinpoints the rendered
+  // locale so <html lang/dir> is baked into the exported file. The LOCALE_HEADER path
+  // only exists on a live server (the proxy is not part of a static host).
+  let locale: string | null = null
+  if (isStaticExportEnabled()) {
+    locale = process.env.STATIC_LOCALE ?? null
+    if (!locale) throw new Error("STATIC_EXPORT=1 requires STATIC_LOCALE to be set")
+  } else {
+    locale = (await headers()).get(LOCALE_HEADER)
+  }
+  const { lang, dir } = htmlLangAttributes(locale)
+  // In static export there is no /handler route to serve Stack's client requests,
+  // so the provider is skipped; exported pages are public content only.
+  const stackApp = stackServerApp && !isStaticExportEnabled() ? stackServerApp : null
+  if (!stackApp) {
     return (
       <html lang={lang} dir={dir} className={`${_dmSerif.variable} ${_sourceSerif.variable} ${_geistMono.variable}`}>
         {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
@@ -115,7 +129,7 @@ export default async function RootLayout({
       {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
       <body className="font-sans antialiased">
         <HtmlLangSync />
-        <StackProvider app={stackServerApp}>
+        <StackProvider app={stackApp}>
           <StackTheme>{children}</StackTheme>
         </StackProvider>
       </body>

@@ -1,5 +1,24 @@
+// Static-export mode (GitHub Pages): set STATIC_EXPORT=1 to build pure static HTML.
+// In this mode redirects()/headers() are unsupported by `output: 'export'` and are reduced
+// to no-ops; basePath/trailingSlash come from the public base URL the exporter sets.
+const isStaticExport = process.env.STATIC_EXPORT === "1"
+
+function staticBasePath() {
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL?.trim()
+  if (!baseUrl) return undefined
+  try {
+    const pathname = new URL(baseUrl).pathname.replace(/\/$/, "")
+    return pathname || undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(isStaticExport
+    ? { output: "export", trailingSlash: true, basePath: staticBasePath() }
+    : {}),
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -23,6 +42,7 @@ const nextConfig = {
     return config
   },
   async headers() {
+    if (isStaticExport) return []
     return [
       {
         // Consent page must never be framed (clickjacking the Approve button).
@@ -35,6 +55,7 @@ const nextConfig = {
     ]
   },
   async redirects() {
+    if (isStaticExport) return []
     // Redirect ?lang=<code> query params to locale paths
     const localeMap = {
       es: "es-ES",

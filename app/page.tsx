@@ -16,6 +16,7 @@ import { buildListHref } from "@/lib/list-url"
 import { PostSearchForm } from "@/components/post-search-form"
 import { PostPagination } from "@/components/post-pagination"
 import { NewsletterForm } from "@/components/newsletter-form"
+import { isStaticExportEnabled } from "@/lib/static-export"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { TranslatedPostList } from "@/components/translated-post-list"
@@ -41,7 +42,10 @@ export async function generateMetadata({
 }: {
   searchParams: HomeSearchParams
 }): Promise<Metadata> {
-  const sp = await searchParams
+  // Export mode prerenders only canonical page 1; awaiting request-time searchParams
+  // in generateMetadata flags the route dynamic and aborts `output: 'export'`.
+  const staticMode = isStaticExportEnabled()
+  const sp = staticMode ? {} : await searchParams
   const { page: requestedPage, q } = parseListParams(sp)
   let canonical = "/"
   let title = HOME_TITLE
@@ -95,6 +99,11 @@ export async function generateMetadata({
 
 export const revalidate = 0
 export const dynamic = "force-dynamic"
+
+// In a static export there is no server: search/newsletter/pagination rely on searchParams
+// served by the dynamic host; exported HTML hides them, keeping the canonical page 1.
+// Segment configs stay live-server literals; the export script rewrites them in staging.
+const STATIC_MODE = isStaticExportEnabled()
 
 // ─── Services ────────────────────────────────────────────────────────────────
 
@@ -156,9 +165,13 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
   const sp = await searchParams
   const lang = typeof sp.lang === "string" && sp.lang ? sp.lang : "en"
   const { page: requestedPage, q } = parseListParams(sp)
-  const { posts, total, page, totalPages } = await getPublishedPostsPage({ page: requestedPage, q })
+  const { posts, total, page, totalPages } = await getPublishedPostsPage({
+    page: STATIC_MODE ? 1 : requestedPage,
+    q: STATIC_MODE ? "" : q,
+  })
   // An explicit out-of-range page redirects to the clamped page so the canonical is valid.
-  if (page !== requestedPage && sp.page !== undefined) {
+  // (Export only prerenders page 1; the redirect would abort its generation.)
+  if (page !== requestedPage && sp.page !== undefined && !STATIC_MODE) {
     redirect(buildListHref({ page, q, lang }))
   }
 
@@ -346,7 +359,7 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
               </p>
             )}
 
-            <PostSearchForm q={q} lang={lang} />
+            {!STATIC_MODE && <PostSearchForm q={q} lang={lang} />}
 
             <Suspense
               fallback={
@@ -378,7 +391,7 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
                 />
               )}
             </Suspense>
-            <PostPagination page={page} totalPages={totalPages} q={q} lang={lang} />
+            {!STATIC_MODE && <PostPagination page={page} totalPages={totalPages} q={q} lang={lang} />}
             <p className="pt-8">
               <Link
                 href="/posts"
@@ -429,7 +442,7 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
             <p className="text-xs text-muted-foreground mb-5">
               Get an email when there is a new article
             </p>
-            <NewsletterForm />
+            {!STATIC_MODE && <NewsletterForm />}
           </section>
 
           {/* ── Footer ───────────────────────────────────────────────────── */}

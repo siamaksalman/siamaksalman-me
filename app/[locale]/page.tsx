@@ -8,15 +8,24 @@ import { parseListParams } from "@/lib/post-search"
 import { toOgLocale } from "@/lib/seo"
 import { FEED_ALTERNATE_TYPES, SITE_NAME, TWITTER_HANDLE } from "@/lib/site"
 import { SUPPORTED_LANGUAGES } from "@/lib/types"
+import { isStaticExportEnabled } from "@/lib/static-export"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
+
+// In static export, /?page=N is the dynamic host's concern; export only page 1.
+const STATIC_MODE = isStaticExportEnabled()
 
 const VALID_LOCALES: string[] = SUPPORTED_LANGUAGES.filter((l) => l.locale !== "en").map((l) => l.locale)
 
 interface PageProps {
   params: Promise<{ locale: string }>
   searchParams: Promise<{ page?: string }>
+}
+
+export function generateStaticParams() {
+  // Locales are a fixed set (no DB involved), so every build enumerates them.
+  return VALID_LOCALES.map((locale) => ({ locale }))
 }
 
 function copyFor(locale: string): LocaleCopy | null {
@@ -32,7 +41,10 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const copy = copyFor(locale)
   if (!copy) return { title: "Not Found", robots: { index: false, follow: false } }
 
-  const { page } = parseListParams(await searchParams)
+  // Export mode prerenders canonical page 1; awaiting request-time searchParams here
+  // flags the route dynamic and aborts `output: 'export'`.
+  const staticMode = isStaticExportEnabled()
+  const { page } = parseListParams(staticMode ? {} : await searchParams)
   const canonical = pageHref(locale, page)
   const title = `${copy.title} — ${copy.tagline}`
   const description = copy.intro
@@ -82,9 +94,9 @@ export default async function LocaleHomePage({ params, searchParams }: PageProps
 
   const sp = await searchParams
   const { page: requestedPage } = parseListParams(sp)
-  const { items, page, totalPages } = await getLocalizedPostsPage(locale, { page: requestedPage })
+  const { items, page, totalPages } = await getLocalizedPostsPage(locale, { page: STATIC_MODE ? 1 : requestedPage })
   // An explicit out-of-range page redirects to the clamped page so the canonical is valid.
-  if (page !== requestedPage && sp.page !== undefined) redirect(pageHref(locale, page))
+  if (page !== requestedPage && sp.page !== undefined && !STATIC_MODE) redirect(pageHref(locale, page))
 
   return (
     <main className="min-h-screen">
@@ -142,7 +154,7 @@ export default async function LocaleHomePage({ params, searchParams }: PageProps
             </div>
           )}
 
-          {totalPages > 1 && (
+          {totalPages > 1 && !STATIC_MODE && (
             <nav className="flex items-center justify-between pt-8" aria-label="Pagination">
               {page > 1 ? (
                 <Link href={pageHref(locale, page - 1)} rel="prev" className={linkClass}>

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { getPublishedProjectBySlug } from "@/lib/projects"
+import { getPublishedProjectBySlug, listProjects } from "@/lib/projects"
 import { projectSummary } from "@/lib/project-summary"
 import { getSiteUrl, SITE_NAME, TWITTER_HANDLE } from "@/lib/site"
 import {
@@ -16,6 +16,15 @@ import {
 export const dynamic = "force-dynamic"
 
 type PageProps = { params: Promise<{ slug: string }> }
+
+export async function generateStaticParams() {
+  if (!process.env.DATABASE_URL) {
+    return []
+  }
+
+  const projects = await listProjects({ published: true })
+  return projects.map((p) => ({ slug: p.slug }))
+}
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
