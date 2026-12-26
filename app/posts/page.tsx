@@ -1,3 +1,4 @@
+import { gitPosts } from "@/lib/git-posts"
 import Link from "next/link"
 import type { Metadata } from "next"
 import { listPublishedPosts } from "@/lib/posts"
@@ -48,7 +49,7 @@ function formatDate(dateStr: string) {
 
 export default async function PostsIndexPage() {
   const baseUrl = getSiteUrl()
-  const posts = await listPublishedPosts()
+  const posts = [...gitPosts, ...(await listPublishedPosts())]
 
   const jsonLd = buildGraphJsonLd([
     buildPostIndexSchema(posts, baseUrl),

@@ -1,3 +1,4 @@
+import { gitPosts } from "@/lib/git-posts"
 import Image from "next/image"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -165,10 +166,11 @@ export default async function HomePage({ searchParams }: { searchParams: HomeSea
   const sp = await searchParams
   const lang = typeof sp.lang === "string" && sp.lang ? sp.lang : "en"
   const { page: requestedPage, q } = parseListParams(sp)
-  const { posts, total, page, totalPages } = await getPublishedPostsPage({
+  const { posts: databasePosts, total, page, totalPages } = await getPublishedPostsPage({
     page: STATIC_MODE ? 1 : requestedPage,
     q: STATIC_MODE ? "" : q,
   })
+  const posts = page === 1 && !q ? [...gitPosts, ...databasePosts] : databasePosts
   // An explicit out-of-range page redirects to the clamped page so the canonical is valid.
   // (Export only prerenders page 1; the redirect would abort its generation.)
   if (page !== requestedPage && sp.page !== undefined && !STATIC_MODE) {
