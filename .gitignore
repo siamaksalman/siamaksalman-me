@@ -1,0 +1,30 @@
+# Build output
+.next/
+out/
+
+# Dependencies
+node_modules/
+
+# Vercel
+.vercel
+
+# GitNexus
+.gitnexus
+
+# Env files
+.env*.local
+.env.local
+
+# OS
+.DS_Store
+
+# TypeScript incremental build cache
+*.tsbuildinfo
+.env*
+
+.pnpm-store/
+.static-export-out/
+*.sqlite-*
+*.sqlite
+!content.sqlite
+.static-export.lock/
