@@ -17,7 +17,7 @@ The build defaults to https://siamaksalman.me. Set `NEXT_PUBLIC_BASE_URL` to ove
 
 ## Publishing
 
-Edit `content.sqlite` with a SQLite editor. It contains only published posts, post translations and projects. Use UTC ISO timestamps, JSON arrays for SEO keywords and FAQs, and the parent post ID for translations. Keep slugs unique. The article in `lib/git-posts.ts` has its own route and is maintained separately.
+Edit `content.sqlite` with a SQLite editor. It contains only published posts, post translations and projects. Use UTC ISO timestamps, JSON arrays for SEO keywords and FAQs, and the parent post ID for translations. Keep slugs unique.
 
 Everything in the file and its Git history is public. Never use this file for drafts, credentials or contact lists. SQLite can retain deleted records in unused pages. Keep private data in a separate file.
 
