@@ -71,7 +71,7 @@ export function buildLlmsTxt(baseUrl: string, posts: LlmsPost[], projects: LlmsP
   lines.push("## Articles", "")
   for (const post of posts) {
     const note = oneLine(post.seo_description || post.excerpt)
-    lines.push(`- [${oneLine(post.title)}](${baseUrl}/posts/${post.slug})${note ? `: ${note}` : ""}`)
+    lines.push(`- [${oneLine(post.title)}](${baseUrl}/posts/${post.slug}/)${note ? `: ${note}` : ""}`)
   }
   lines.push("")
 
@@ -79,7 +79,7 @@ export function buildLlmsTxt(baseUrl: string, posts: LlmsPost[], projects: LlmsP
     lines.push("## Projects", "")
     for (const project of projects) {
       const note = oneLine(project.summary)
-      lines.push(`- [${oneLine(project.name)}](${baseUrl}/projects/${project.slug})${note ? `: ${note}` : ""}`)
+      lines.push(`- [${oneLine(project.name)}](${baseUrl}/projects/${project.slug}/)${note ? `: ${note}` : ""}`)
     }
     lines.push("")
   }
@@ -100,7 +100,7 @@ export function buildLlmsFullTxt(baseUrl: string, posts: LlmsPost[], projects: L
   if (projects.length > 0) {
     lines.push("## Projects", "")
     for (const project of projects) {
-      lines.push(`- [${oneLine(project.name)}](${baseUrl}/projects/${project.slug}): ${oneLine(project.summary)}`)
+      lines.push(`- [${oneLine(project.name)}](${baseUrl}/projects/${project.slug}/): ${oneLine(project.summary)}`)
     }
     lines.push("")
   }
@@ -110,7 +110,7 @@ export function buildLlmsFullTxt(baseUrl: string, posts: LlmsPost[], projects: L
     lines.push(
       `### ${oneLine(post.title)}`,
       "",
-      `URL: ${baseUrl}/posts/${post.slug}`,
+      `URL: ${baseUrl}/posts/${post.slug}/`,
       `Published: ${dateOnly(post.created_at)}`,
       "",
       post.content.trim(),

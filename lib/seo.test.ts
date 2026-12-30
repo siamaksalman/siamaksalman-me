@@ -37,7 +37,7 @@ describe("buildArticleSchema", () => {
   it("includes the generated OG image and links author to the site Person", () => {
     const schema = buildArticleSchema(post, null, BASE)
     expect(schema["@type"]).toBe("BlogPosting")
-    expect(schema.image.url).toBe(`${BASE}/posts/scaling-teams/opengraph-image`)
+    expect(schema.image.url).toBe(`${BASE}/posts/scaling-teams/opengraph-image.png`)
     expect(schema.author["@id"]).toBe(`${BASE}/#person`)
     expect(schema.keywords).toBe("scaling, teams")
     expect(schema.dateModified).toBe(post.updated_at)
@@ -46,7 +46,7 @@ describe("buildArticleSchema", () => {
   it("points the image at the localized route for translations", () => {
     const translation = { title: "Escalar equipos", excerpt: "x", seo_keywords: ["equipos"] } as never
     const schema = buildArticleSchema(post, translation, BASE, "es-ES")
-    expect(schema.image.url).toBe(`${BASE}/es-ES/posts/scaling-teams/opengraph-image`)
+    expect(schema.image.url).toBe(`${BASE}/es-ES/posts/scaling-teams/opengraph-image.png`)
     expect(schema.inLanguage).toBe("es-ES")
     expect(schema.keywords).toBe("equipos")
   })
@@ -83,9 +83,9 @@ describe("buildProjectSchema", () => {
   it("builds a SoftwareApplication linked to the Person, omitting unset image and repo", () => {
     const schema = buildProjectSchema(project, BASE)
     expect(schema["@type"]).toBe("SoftwareApplication")
-    expect(schema["@id"]).toBe(`${BASE}/projects/crow#project`)
+    expect(schema["@id"]).toBe(`${BASE}/projects/crow/#project`)
     expect(schema.author).toEqual({ "@id": `${BASE}/#person` })
-    expect(schema.mainEntityOfPage).toBe(`${BASE}/projects/crow`)
+    expect(schema.mainEntityOfPage).toBe(`${BASE}/projects/crow/`)
     expect(schema.applicationCategory).toBe("WebApplication")
     expect(schema.dateModified).toBe(project.updated_at)
     expect(schema).not.toHaveProperty("image")
@@ -111,12 +111,12 @@ describe("buildBreadcrumbTrail", () => {
   it("numbers positions from 1", () => {
     const trail = buildBreadcrumbTrail([
       { name: "Home", url: BASE },
-      { name: "Projects", url: `${BASE}/projects` },
-      { name: "Crow", url: `${BASE}/projects/crow` },
+      { name: "Projects", url: `${BASE}/projects/` },
+      { name: "Crow", url: `${BASE}/projects/crow/` },
     ])
     expect(trail["@type"]).toBe("BreadcrumbList")
     expect(trail.itemListElement.map((i) => i.position)).toEqual([1, 2, 3])
-    expect(trail.itemListElement[2]).toMatchObject({ name: "Crow", item: `${BASE}/projects/crow` })
+    expect(trail.itemListElement[2]).toMatchObject({ name: "Crow", item: `${BASE}/projects/crow/` })
   })
 })
 
@@ -124,11 +124,11 @@ describe("buildProjectListSchema", () => {
   it("builds a CollectionPage with positions 1..n", () => {
     const schema = buildProjectListSchema([project, { ...project, name: "B", slug: "b" }], BASE)
     expect(schema["@type"]).toBe("CollectionPage")
-    expect(schema.url).toBe(`${BASE}/projects`)
+    expect(schema.url).toBe(`${BASE}/projects/`)
     expect(schema.mainEntity.itemListElement.map((i) => i.position)).toEqual([1, 2])
     expect(schema.mainEntity.itemListElement[1]).toMatchObject({
       "@type": "ListItem",
-      url: `${BASE}/projects/b`,
+      url: `${BASE}/projects/b/`,
       name: "B",
     })
   })
@@ -144,10 +144,10 @@ describe("buildPostIndexSchema", () => {
       ],
       "https://x.test",
     )
-    expect(schema.url).toBe("https://x.test/posts")
+    expect(schema.url).toBe("https://x.test/posts/")
     expect(schema.mainEntity.itemListElement.map((i) => i.url)).toEqual([
-      "https://x.test/posts/b",
-      "https://x.test/posts/a",
+      "https://x.test/posts/b/",
+      "https://x.test/posts/a/",
     ])
   })
 })

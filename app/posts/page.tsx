@@ -23,6 +23,7 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: "/posts", types: FEED_ALTERNATE_TYPES },
   openGraph: {
+    images: [`/posts/opengraph-image.png`],
     type: "website",
     url: "/posts",
     siteName: SITE_NAME,
@@ -31,6 +32,7 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
   twitter: {
+    images: [`/posts/twitter-image.png`],
     card: "summary_large_image",
     site: TWITTER_HANDLE,
     creator: TWITTER_HANDLE,
@@ -54,8 +56,8 @@ export default async function PostsIndexPage() {
   const jsonLd = buildGraphJsonLd([
     buildPostIndexSchema(posts, baseUrl),
     buildBreadcrumbTrail([
-      { name: "Home", url: baseUrl },
-      { name: "Articles", url: `${baseUrl}/posts` },
+      { name: "Home", url: `${baseUrl}/` },
+      { name: "Articles", url: `${baseUrl}/posts/` },
     ]),
   ])
 

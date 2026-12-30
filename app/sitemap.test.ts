@@ -24,7 +24,7 @@ describe("sitemap", () => {
   it("lists the /posts index", async () => {
     sqlMock.mockResolvedValue([] as never)
     const urls = (await sitemap()).map((e) => e.url)
-    expect(urls).toContain(`${BASE}/posts`)
+    expect(urls).toContain(`${BASE}/posts/`)
   })
 
   it("lists every published post returned by the database", async () => {
@@ -37,8 +37,8 @@ describe("sitemap", () => {
 
     const urls = (await sitemap()).map((e) => e.url)
 
-    expect(urls).toContain(`${BASE}/posts/older-post`)
-    expect(urls).toContain(`${BASE}/posts/just-published`)
+    expect(urls).toContain(`${BASE}/posts/older-post/`)
+    expect(urls).toContain(`${BASE}/posts/just-published/`)
   })
 
   it("dates the homepage by the newest post", async () => {
@@ -49,7 +49,7 @@ describe("sitemap", () => {
       ] as never)
       .mockResolvedValueOnce([] as never)
 
-    const home = (await sitemap()).find((e) => e.url === BASE)
+    const home = (await sitemap()).find((e) => e.url === `${BASE}/`)
     expect(home?.lastModified).toEqual(new Date("2026-11-02T08:52:33Z"))
   })
 

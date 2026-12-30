@@ -35,7 +35,7 @@ export async function GET() {
 
   const items = posts
     .map((post) => {
-      const url = `${baseUrl}/posts/${post.slug}`
+      const url = `${baseUrl}/posts/${post.slug}/`
       const description = post.seo_description || post.excerpt || ""
       return `    <item>
       <title>${escapeXml(post.title)}</title>

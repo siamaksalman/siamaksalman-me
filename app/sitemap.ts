@@ -1,3 +1,4 @@
+import { buildHomeAlternateLanguages } from "@/lib/locale-copy"
 import { withGitPosts } from "@/lib/public-posts"
 import type { MetadataRoute } from "next"
 import { sql } from "@/lib/db"
@@ -33,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   })
 
   const englishEntries: MetadataRoute.Sitemap = posts.map((post) => ({
-    url: `${baseUrl}/posts/${post.slug}`,
+    url: `${baseUrl}/posts/${post.slug}/`,
     lastModified: new Date(post.updated_at || post.created_at),
     changeFrequency: "monthly",
     priority: 0.8,
@@ -41,21 +42,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   const localeEntries: MetadataRoute.Sitemap = translations.map((t) => ({
-    url: `${baseUrl}/${t.locale_code}/posts/${t.slug}`,
+    url: `${baseUrl}/${t.locale_code}/posts/${t.slug}/`,
     lastModified: new Date(t.updated_at || t.created_at),
     changeFrequency: "monthly",
     priority: 0.6,
     alternates: alternatesFor(t.slug),
   }))
 
-  let projects: Awaited<ReturnType<typeof listProjects>> = []
-  try {
-    projects = await listProjects({ published: true })
-  } catch (error) {
-    console.error("[v0] sitemap: failed to load projects", error)
-  }
+  const projects = await listProjects({ published: true })
   const projectEntries: MetadataRoute.Sitemap = projects.map((p) => ({
-    url: `${baseUrl}/projects/${p.slug}`,
+    url: `${baseUrl}/projects/${p.slug}/`,
     lastModified: new Date(p.updated_at || p.created_at),
     changeFrequency: "monthly",
     priority: 0.7,
@@ -66,11 +62,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return !acc || d > acc ? d : acc
   }, undefined)
 
+  const languages = Object.fromEntries(
+    Object.entries(buildHomeAlternateLanguages()).map(([locale, path]) => [
+      locale, path === "/" ? `${baseUrl}/` : `${baseUrl}${path}/`,
+    ]),
+  )
+  const homes: MetadataRoute.Sitemap = Object.entries(languages)
+    .filter(([locale]) => locale !== "x-default")
+    .map(([locale, url]) => ({
+      url,
+      alternates: { languages },
+      lastModified: locale === "en" ? latest : undefined,
+      changeFrequency: "weekly",
+    }))
+
   return [
-    { url: baseUrl, lastModified: latest ?? new Date(), changeFrequency: "weekly", priority: 1 },
-    { url: `${baseUrl}/posts`, lastModified: latest ?? new Date(), changeFrequency: "weekly", priority: 0.9 },
+    ...homes,
+    { url: `${baseUrl}/posts/`, lastModified: latest, changeFrequency: "weekly", priority: 0.9 },
     ...(projects.length > 0
-      ? [{ url: `${baseUrl}/projects`, changeFrequency: "monthly" as const, priority: 0.7 }]
+      ? [{ url: `${baseUrl}/projects/`, changeFrequency: "monthly" as const, priority: 0.7 }]
       : []),
     ...projectEntries,
     ...englishEntries,

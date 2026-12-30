@@ -46,6 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
     "Digital Transformation",
   ],
   openGraph: {
+    images: [`/opengraph-image.png`],
     type: "profile",
     url: canonical,
     siteName: SITE_NAME,
@@ -57,6 +58,7 @@ export async function generateMetadata(): Promise<Metadata> {
     username: TWITTER_HANDLE.slice(1),
   },
   twitter: {
+    images: [`/twitter-image.png`],
     card: "summary_large_image",
     site: TWITTER_HANDLE,
     creator: TWITTER_HANDLE,
@@ -164,13 +166,13 @@ export default async function HomePage() {
         "@type": "BlogPosting",
         headline: post.title,
         description: post.excerpt,
-        url: `${baseUrl}/posts/${post.slug}`,
+        url: `${baseUrl}/posts/${post.slug}/`,
         datePublished: post.created_at,
         dateModified: post.updated_at || post.created_at,
         author: { "@id": `${baseUrl}/#person` },
         mainEntityOfPage: {
           "@type": "WebPage",
-          "@id": `${baseUrl}/posts/${post.slug}`,
+          "@id": `${baseUrl}/posts/${post.slug}/`,
         },
       })),
     },

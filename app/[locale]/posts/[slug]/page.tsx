@@ -10,7 +10,6 @@ import {
   buildArticleSchema,
   buildBreadcrumbSchema,
   buildWebSiteSchema,
-  buildFaqSchema,
   buildGraphJsonLd,
   buildLocalizedPostUrls,
   serializeJsonLd,
@@ -51,7 +50,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!post) return notFoundMetadata
 
   const [translation] = await sql`
-    SELECT title, excerpt, seo_title, seo_description, seo_keywords
+    SELECT title, excerpt, seo_title, seo_description, seo_keywords, created_at, updated_at
     FROM post_translations
     WHERE post_id = ${post.id} AND locale_code = ${locale}
   `
@@ -79,12 +78,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     keywords,
     authors: [{ name: "Siamak Salman" }],
     openGraph: {
+      images: [`/${locale}/posts/${slug}/opengraph-image.png`],
       type: "article",
       title,
       description,
-      url: `${baseUrl}/${locale}/posts/${slug}`,
-      publishedTime: post.created_at,
-      modifiedTime: post.updated_at || post.created_at,
+      url: `${baseUrl}/${locale}/posts/${slug}/`,
+      publishedTime: translation.created_at,
+      modifiedTime: translation.updated_at || translation.created_at,
       authors: ["Siamak Salman"],
       siteName: SITE_NAME,
       section: "Writing",
@@ -94,6 +94,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         .map(toOgLocale),
     },
     twitter: {
+      images: [`/${locale}/posts/${slug}/twitter-image.png`],
       card: "summary_large_image",
       title,
       description,
@@ -101,7 +102,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       creator: TWITTER_HANDLE,
     },
     alternates: {
-      canonical: `${baseUrl}/${locale}/posts/${slug}`,
+      canonical: `${baseUrl}/${locale}/posts/${slug}/`,
       languages: hreflangAlternates,
       types: FEED_ALTERNATE_TYPES,
     },
@@ -152,7 +153,7 @@ export default async function LocalePostPage({ params }: PageProps) {
     ORDER BY created_at ASC LIMIT 1
   `
 
-  const postUrl = `${baseUrl}/${locale}/posts/${slug}`
+  const postUrl = `${baseUrl}/${locale}/posts/${slug}/`
   const displayTitle = (translation as PostTranslation | undefined)?.title || post.title
 
   const schemas: Array<Record<string, unknown>> = [
@@ -160,9 +161,6 @@ export default async function LocalePostPage({ params }: PageProps) {
     buildBreadcrumbSchema(displayTitle, postUrl, baseUrl),
     buildWebSiteSchema(baseUrl),
   ]
-  if ((translation as PostTranslation | undefined)?.faq_suggestions?.length) {
-    schemas.push(buildFaqSchema((translation as PostTranslation).faq_suggestions!))
-  }
   const jsonLdString = serializeJsonLd(buildGraphJsonLd(schemas))
 
   return (

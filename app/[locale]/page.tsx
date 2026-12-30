@@ -39,6 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: { absolute: title },
     description,
     openGraph: {
+      images: [`/opengraph-image.png`],
       type: "website",
       url: canonical,
       siteName: SITE_NAME,
@@ -48,6 +49,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description,
     },
     twitter: {
+      images: [`/twitter-image.png`],
       card: "summary_large_image",
       site: TWITTER_HANDLE,
       creator: TWITTER_HANDLE,

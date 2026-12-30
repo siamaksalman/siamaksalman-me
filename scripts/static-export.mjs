@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { existsSync, mkdirSync, renameSync, rmSync, readdirSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 
 const repoRoot = process.cwd()
@@ -115,6 +115,19 @@ async function main() {
     mergeLocale(locale)
   }
 
+  finalizeExport(subPath)
+  console.log(`\nstatic-export: done — ./out ready for GitHub Pages (${baseUrl})`)
+}
+
+function finalizeExport(subPath) {
+  // Static hosts infer MIME types from extensions. Next also creates chunk
+  // directories with these names, so only copy regular image files.
+  for (const entry of readdirSync(mergedDir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !["opengraph-image", "twitter-image"].includes(entry.name)) continue
+    const file = join(entry.parentPath, entry.name)
+    copyFileSync(file, file + ".png")
+  }
+
   // Project-pages deployments (URL prefix /<repo>/) need the artifact nested under the
   // subpath: Pages serves /<repo>/X from <repo>/X. Custom-domain / user-site deploys have
   // no subpath and keep the artifact at the root of out/. main() already computed subPath.
@@ -130,7 +143,6 @@ async function main() {
   }
   rmSync(outDir, { recursive: true, force: true })
   renameSync(mergedDir, outDir)
-  console.log(`\nstatic-export: done — ./out ready for GitHub Pages (${baseUrl})`)
 }
 
 // All locale builds share Next's out/ directory. Acquire the lock before

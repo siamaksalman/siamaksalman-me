@@ -23,6 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: DESCRIPTION,
     alternates: { canonical: "/projects" },
     openGraph: {
+      images: [`/opengraph-image.png`],
       type: "website",
       url: "/projects",
       siteName: SITE_NAME,
@@ -31,6 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: DESCRIPTION,
     },
     twitter: {
+      images: [`/twitter-image.png`],
       card: "summary_large_image",
       site: TWITTER_HANDLE,
       creator: TWITTER_HANDLE,
@@ -50,8 +52,8 @@ export default async function ProjectsPage() {
   const jsonLd = buildGraphJsonLd([
     buildProjectListSchema(projects, baseUrl),
     buildBreadcrumbTrail([
-      { name: "Home", url: baseUrl },
-      { name: "Projects", url: `${baseUrl}/projects` },
+      { name: "Home", url: `${baseUrl}/` },
+      { name: "Projects", url: `${baseUrl}/projects/` },
     ]),
   ]);
 

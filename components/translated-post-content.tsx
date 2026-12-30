@@ -59,6 +59,7 @@ export function TranslatedPostContent({ post, translation, url }: TranslatedPost
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
+              h1: ({ children }) => <h2>{children}</h2>,
               table: ({ node: _node, ...props }) => (
                 <div className="overflow-x-auto">
                   <table {...props} />

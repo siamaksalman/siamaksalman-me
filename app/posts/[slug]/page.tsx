@@ -9,7 +9,6 @@ import {
   buildArticleSchema,
   buildBreadcrumbSchema,
   buildWebSiteSchema,
-  buildFaqSchema,
   buildGraphJsonLd,
   buildLocalizedPostUrls,
   serializeJsonLd,
@@ -32,7 +31,7 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   const baseUrl = getSiteUrl()
-  const postUrl = `${baseUrl}/posts/${slug}`
+  const postUrl = `${baseUrl}/posts/${slug}/`
 
   const [post] = await sql`SELECT * FROM posts WHERE slug = ${slug} AND published = true`
   if (!post) return { title: "Post Not Found", robots: { index: false, follow: false } }
@@ -57,6 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     keywords: post.seo_keywords || [],
     authors: [{ name: "Siamak Salman" }],
     openGraph: {
+      images: [`/posts/${slug}/opengraph-image.png`],
       type: "article",
       title: metaTitle,
       description: metaDescription,
@@ -70,6 +70,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       alternateLocale: allTranslations.map((t) => toOgLocale(t.locale_code)),
     },
     twitter: {
+      images: [`/posts/${slug}/twitter-image.png`],
       card: "summary_large_image",
       title: metaTitle,
       description: metaDescription,
@@ -87,7 +88,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function PostPage({ params }: PageProps) {
   const { slug } = await params
   const baseUrl = getSiteUrl()
-  const postUrl = `${baseUrl}/posts/${slug}`
+  const postUrl = `${baseUrl}/posts/${slug}/`
 
   const [post] = await sql`SELECT * FROM posts WHERE slug = ${slug} AND published = true`
   if (!post) notFound()
@@ -122,7 +123,6 @@ export default async function PostPage({ params }: PageProps) {
     buildBreadcrumbSchema(post.title, postUrl, baseUrl),
     buildWebSiteSchema(baseUrl),
   ]
-  if (post.faq_suggestions?.length) schemas.push(buildFaqSchema(post.faq_suggestions))
   const jsonLd = buildGraphJsonLd(schemas)
 
   return (

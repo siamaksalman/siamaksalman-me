@@ -14,8 +14,8 @@ describe("llms.txt", () => {
   it("starts with an H1 and a blockquote summary, and links every post", () => {
     const out = buildLlmsTxt(BASE, posts, projects)
     expect(out.startsWith("# Siamak Salman\n\n> ")).toBe(true)
-    expect(out).toContain("- [Post A](https://example.com/posts/post-a): Excerpt A")
-    expect(out).toContain("- [gitaccord](https://example.com/projects/gitaccord): Git hooks for agents")
+    expect(out).toContain("- [Post A](https://example.com/posts/post-a/): Excerpt A")
+    expect(out).toContain("- [gitaccord](https://example.com/projects/gitaccord/): Git hooks for agents")
     expect(out).toContain("https://example.com/llms-full.txt")
   })
 

@@ -39,6 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     keywords: project.seo_keywords || [],
     alternates: { canonical: url },
     openGraph: {
+      images: [`/projects/${project.slug}/opengraph-image.png`],
       type: "website",
       url,
       siteName: SITE_NAME,
@@ -47,6 +48,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description,
     },
     twitter: {
+      images: [`/projects/${project.slug}/twitter-image.png`],
       card: "summary_large_image",
       site: TWITTER_HANDLE,
       creator: TWITTER_HANDLE,
@@ -65,9 +67,9 @@ export default async function ProjectPage({ params }: PageProps) {
   const jsonLd = buildGraphJsonLd([
     buildProjectSchema(project, baseUrl),
     buildBreadcrumbTrail([
-      { name: "Home", url: baseUrl },
-      { name: "Projects", url: `${baseUrl}/projects` },
-      { name: project.name, url: `${baseUrl}/projects/${project.slug}` },
+      { name: "Home", url: `${baseUrl}/` },
+      { name: "Projects", url: `${baseUrl}/projects/` },
+      { name: project.name, url: `${baseUrl}/projects/${project.slug}/` },
     ]),
   ])
 
